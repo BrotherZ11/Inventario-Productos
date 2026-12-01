@@ -1,24 +1,56 @@
-// Reglas del catálogo: categorías, búsqueda, orden y paginación.
+// Reglas del catálogo: vistas, categorías, filtros, orden y paginación.
 // Son funciones puras para poder probarlas sin React.
 import { normalizeText } from "../lib/format";
+import { UNCATEGORIZED } from "./productMapper";
+import { getTopProducts } from "./ranking";
+import { searchCatalog } from "./search";
 
-export const CATEGORY_NEW = "Novedades🔥";
-export const CATEGORY_ALL = "Todos";
+/** Vistas de la tienda (además de la portada, las categorías y la búsqueda). */
+export const VIEWS = {
+  top: { label: "Productos Top", description: "Los más atractivos por precio y ahorro" },
+  new: { label: "Novedades", description: "Lo último que ha llegado a la tienda" },
+  all: { label: "Todo el catálogo", description: "Todos los productos disponibles" },
+  favorites: { label: "Mis favoritos", description: "Los productos que has guardado" },
+};
+
+export const TOP_LIST_SIZE = 48;
+export const NEW_LIST_SIZE = 48;
 
 export const SORT_OPTIONS = [
-  { value: "", label: "Relevancia" },
+  { value: "", label: "Recomendados" },
+  { value: "discount", label: "Mayor descuento" },
+  { value: "price-asc", label: "Precio: más bajo" },
+  { value: "price-desc", label: "Precio: más alto" },
   { value: "newest", label: "Más recientes" },
-  { value: "oldest", label: "Más antiguos" },
-  { value: "price-asc", label: "Precio: menor a mayor" },
-  { value: "price-desc", label: "Precio: mayor a menor" },
+];
+
+export const PRICE_BANDS = [
+  { value: "0-20", label: "Hasta 20 €", min: 0, max: 20 },
+  { value: "20-50", label: "20 € – 50 €", min: 20, max: 50 },
+  { value: "50-100", label: "50 € – 100 €", min: 50, max: 100 },
+  { value: "100-", label: "Más de 100 €", min: 100, max: Infinity },
 ];
 
 const collator = new Intl.Collator("es", { sensitivity: "base", numeric: true });
 
-/** "Novedades" y "Todos" primero; después las categorías presentes, ordenadas. */
+/** Categorías con su número de productos, por orden alfabético ("Otros" al final). */
 export function getCategories(products) {
-  const unique = [...new Set(products.map((p) => p.category))];
-  return [CATEGORY_NEW, CATEGORY_ALL, ...unique.sort(collator.compare)];
+  const counts = new Map();
+  for (const p of products) counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
+  return [...counts]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => {
+      if (a.name === UNCATEGORIZED) return 1;
+      if (b.name === UNCATEGORIZED) return -1;
+      return collator.compare(a.name, b.name);
+    });
+}
+
+/** Busca una categoría sin importar tildes ni mayúsculas (útil para la URL). */
+export function findCategory(categories, name) {
+  if (!name) return null;
+  const key = normalizeText(name);
+  return categories.find((c) => normalizeText(c.name) === key)?.name ?? null;
 }
 
 const time = (p) => p.date?.getTime() ?? null;
@@ -31,10 +63,9 @@ export function getLatest(products, count) {
     .slice(0, count);
 }
 
-export function searchProducts(products, query) {
-  const q = normalizeText(query);
-  if (!q) return products;
-  return products.filter((p) => (p.searchText ?? normalizeText(p.title)).includes(q));
+/** Orden "Recomendados": más atractivos primero; sin foto o sin precio, al final. */
+export function sortByAppeal(products) {
+  return [...products].sort((a, b) => (b.appeal ?? 0) - (a.appeal ?? 0));
 }
 
 // Comparador que deja siempre al final los valores nulos.
@@ -45,39 +76,101 @@ function compareNullable(a, b, direction) {
   return direction * (a - b);
 }
 
+/** Aplica un orden explícito; con "" respeta el orden recibido. */
 export function sortProducts(products, sort) {
   const by = {
+    discount: (a, b) => compareNullable(a.discount ?? null, b.discount ?? null, -1),
     newest: (a, b) => compareNullable(time(a), time(b), -1),
-    oldest: (a, b) => compareNullable(time(a), time(b), 1),
     "price-asc": (a, b) => compareNullable(a.price, b.price, 1),
     "price-desc": (a, b) => compareNullable(a.price, b.price, -1),
   }[sort];
   return by ? [...products].sort(by) : products;
 }
 
+export function getPriceBand(value) {
+  return PRICE_BANDS.find((b) => b.value === value) ?? null;
+}
+
+/** Filtra por franja de precio (los productos sin precio quedan fuera). */
+export function filterByPrice(products, bandValue) {
+  const band = getPriceBand(bandValue);
+  if (!band) return products;
+  return products.filter(
+    (p) => p.price != null && p.price >= band.min && p.price < band.max,
+  );
+}
+
 /**
- * Calcula la lista visible.
- * - Con búsqueda activa se busca en todo el catálogo (ignorando la categoría).
- * - "Novedades" muestra los últimos productos añadidos.
- * - El filtro de favoritos se aplica siempre.
+ * Lista que se muestra en una vista de catálogo.
+ * - Con búsqueda se busca en toda la tienda; la categoría actúa como filtro.
+ * - `facets` son las categorías (con recuento) de los resultados antes de
+ *   filtrar por categoría, para poder acotar una búsqueda.
+ * @returns {{ items: object[], facets: {name: string, count: number}[], correctedQuery: string | null, partial: boolean }}
  */
-export function selectVisibleProducts({
+export function selectListing({
   products,
-  category,
+  view = "all",
+  category = null,
   query = "",
   sort = "",
+  price = "",
   favoriteIds = null,
-  latestCount = 20,
 }) {
-  let list;
-  if (normalizeText(query)) list = searchProducts(products, query);
-  else if (category === CATEGORY_NEW) list = getLatest(products, latestCount);
-  else if (category === CATEGORY_ALL) list = products;
-  else list = products.filter((p) => p.category === category);
+  let base;
+  let correctedQuery = null;
+  let partial = false;
 
-  if (favoriteIds) list = list.filter((p) => favoriteIds.has(p.id));
+  if (normalizeText(query)) {
+    ({ results: base, correctedQuery, partial } = searchCatalog(products, query));
+  } else if (category) {
+    base = sortByAppeal(products.filter((p) => p.category === category));
+  } else if (view === "top") {
+    base = getTopProducts(products, TOP_LIST_SIZE, { perCategory: 6 });
+  } else if (view === "new") {
+    base = getLatest(products, NEW_LIST_SIZE);
+  } else if (view === "favorites") {
+    base = sortByAppeal(products.filter((p) => favoriteIds?.has(p.id)));
+  } else {
+    base = sortByAppeal(products);
+  }
 
-  return sortProducts(list, sort);
+  const priced = filterByPrice(base, price);
+  // En una búsqueda, las categorías con más resultados primero.
+  const facets = query ? getCategories(priced).sort((a, b) => b.count - a.count) : [];
+  const filtered =
+    query && category ? priced.filter((p) => p.category === category) : priced;
+
+  return { items: sortProducts(filtered, sort), facets, correctedQuery, partial };
+}
+
+/** Productos parecidos: misma categoría y palabras del título en común. */
+export function getRelatedProducts(products, product, count = 8) {
+  const words = new Set(product.tokens?.title.filter((w) => w.length > 2) ?? []);
+  const scored = [];
+  for (const p of products) {
+    if (p.id === product.id || !p.image) continue;
+    let score = p.category === product.category ? 3 : 0;
+    for (const w of p.tokens?.title ?? []) if (words.has(w)) score += 1;
+    if (score >= 4) scored.push({ p, score: score + (p.appeal ?? 0) / 100 });
+  }
+  scored.sort((a, b) => b.score - a.score);
+
+  const result = [];
+  const titles = new Set([normalizeText(product.shortTitle)]);
+  for (const { p } of scored) {
+    const key = normalizeText(p.shortTitle);
+    if (titles.has(key)) continue;
+    titles.add(key);
+    result.push(p);
+    if (result.length >= count) break;
+  }
+  return result;
+}
+
+/** Busca un producto por id, incluidos los ids de filas agrupadas. */
+export function findProduct(products, id) {
+  if (!id) return null;
+  return products.find((p) => p.id === id || p.aliases?.includes(id)) ?? null;
 }
 
 export function paginate(items, page, perPage) {
@@ -106,4 +199,17 @@ export function getPageItems(current, total) {
   if (to < total - 1) items.push("…");
   items.push(total);
   return items;
+}
+
+/** Datos para la portada: cifras de la tienda. */
+export function getStoreStats(products) {
+  const discounts = products.map((p) => p.discount).filter((d) => d != null);
+  return {
+    total: products.length,
+    categories: new Set(products.map((p) => p.category)).size,
+    maxDiscount: discounts.length ? Math.max(...discounts) : null,
+    avgDiscount: discounts.length
+      ? Math.round(discounts.reduce((a, b) => a + b, 0) / discounts.length)
+      : null,
+  };
 }

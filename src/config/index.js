@@ -6,6 +6,9 @@ export const SHEET_ID = env.VITE_SHEET_ID ?? "";
 export const SHEET_NAME = env.VITE_SHEET_NAME ?? "";
 export const GOOGLE_CLIENT_ID = env.VITE_GOOGLE_CLIENT_ID ?? "";
 
+/** Nombre de la tienda (cabecera, pie y título de la pestaña). */
+export const STORE_NAME = env.VITE_STORE_NAME || "Caza Ofertas";
+
 /**
  * Normaliza un teléfono al formato que exige wa.me (solo dígitos, con prefijo
  * de país). Un número español de 9 cifras sin prefijo recibe el "34".
@@ -20,5 +23,14 @@ export function toWhatsAppNumber(phone) {
 /** Número de WhatsApp al que se envían las consultas. */
 export const WHATSAPP_PHONE = toWhatsAppNumber(env.VITE_WHATSAPP_PHONE || "34633869448");
 
-export const PRODUCTS_PER_PAGE = 20;
-export const NEW_ARRIVALS_COUNT = 20;
+/** Productos por página en los listados (divisible entre 2, 3 y 4 columnas). */
+export const PRODUCTS_PER_PAGE = 24;
+
+/** Productos que se muestran en cada carrusel de la portada. */
+export const RAIL_SIZE = 12;
+
+/** Enlace de WhatsApp con un mensaje ya escrito. */
+export function whatsappLink(message) {
+  const text = message ? `?text=${encodeURIComponent(message)}` : "";
+  return `https://wa.me/${WHATSAPP_PHONE}${text}`;
+}

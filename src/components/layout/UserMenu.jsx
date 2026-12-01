@@ -31,7 +31,7 @@ export default function UserMenu({ user, onLogout }) {
         aria-expanded={open}
         aria-controls={menuId}
         aria-label={`Cuenta de ${user.name}`}
-        className="inline-flex items-center gap-2 rounded-full p-1 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+        className="inline-flex items-center gap-2 rounded-full p-1 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         {user.picture ? (
           <img
@@ -41,7 +41,7 @@ export default function UserMenu({ user, onLogout }) {
             className="size-8 rounded-full border border-slate-200 sm:size-9"
           />
         ) : (
-          <span className="flex size-8 items-center justify-center rounded-full bg-indigo-100 font-semibold text-indigo-700 sm:size-9">
+          <span className="flex size-8 items-center justify-center rounded-full bg-slate-200 font-semibold text-slate-700 sm:size-9">
             {user.name?.[0] ?? "?"}
           </span>
         )}

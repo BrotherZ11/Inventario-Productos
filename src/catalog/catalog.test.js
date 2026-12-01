@@ -1,58 +1,81 @@
 import { describe, expect, it } from "vitest";
 import {
-  CATEGORY_ALL,
-  CATEGORY_NEW,
+  filterByPrice,
+  findCategory,
+  findProduct,
   getCategories,
   getLatest,
   getPageItems,
+  getRelatedProducts,
+  getStoreStats,
   paginate,
-  selectVisibleProducts,
+  selectListing,
   sortProducts,
 } from "./catalog";
+import { buildSearchTokens } from "./search";
 
-const product = (id, extra = {}) => ({
-  id,
-  title: `Producto ${id}`,
-  category: "Hogar",
-  price: null,
-  originalPrice: null,
-  image: "",
-  date: null,
-  ...extra,
-});
+const product = (id, extra = {}) => {
+  const p = {
+    id,
+    title: `Producto ${id}`,
+    category: "Hogar",
+    price: null,
+    originalPrice: null,
+    discount: null,
+    image: "https://example.com/x.jpg",
+    date: null,
+    appeal: 0,
+    aliases: [],
+    ...extra,
+  };
+  p.shortTitle ??= p.title;
+  p.tokens = buildSearchTokens(p.title, p.category);
+  return p;
+};
 
 const products = [
   product("a", {
     title: "Lámpara de mesa",
-    category: "Hogar",
     price: 30,
+    discount: 25,
     date: new Date(2024, 0, 1),
+    appeal: 10,
   }),
   product("b", {
-    title: "Cámara",
+    title: "Cámara para coche",
     category: "Electrónica",
     price: 200,
+    discount: 30,
     date: new Date(2024, 5, 1),
+    appeal: 30,
   }),
-  product("c", { title: "Silla", category: "Hogar", price: 45 }),
+  product("c", { title: "Silla", price: 45, appeal: 20 }),
   product("d", {
-    title: "Auriculares",
+    title: "Auriculares inalámbricos",
     category: "Electrónica",
     price: 10,
+    discount: 40,
     date: new Date(2023, 0, 1),
+    appeal: 5,
   }),
 ];
 
 const ids = (list) => list.map((p) => p.id);
 
 describe("getCategories", () => {
-  it("pone Novedades y Todos primero y ordena el resto", () => {
-    expect(getCategories(products)).toEqual([
-      CATEGORY_NEW,
-      CATEGORY_ALL,
-      "Electrónica",
-      "Hogar",
+  it("devuelve las categorías con su recuento, ordenadas y con Otros al final", () => {
+    const list = [...products, product("e", { category: "Otros" })];
+    expect(getCategories(list)).toEqual([
+      { name: "Electrónica", count: 2 },
+      { name: "Hogar", count: 2 },
+      { name: "Otros", count: 1 },
     ]);
+  });
+
+  it("encuentra una categoría sin importar tildes ni mayúsculas", () => {
+    const categories = getCategories(products);
+    expect(findCategory(categories, "electronica")).toBe("Electrónica");
+    expect(findCategory(categories, "Juguetes")).toBeNull();
   });
 });
 
@@ -70,9 +93,9 @@ describe("sortProducts", () => {
     expect(ids(sortProducts(list, "price-desc"))).toEqual(["b", "c", "a", "d", "e"]);
   });
 
-  it("ordena por fecha", () => {
+  it("ordena por descuento y por fecha", () => {
+    expect(ids(sortProducts(products, "discount"))).toEqual(["d", "b", "a", "c"]);
     expect(ids(sortProducts(products, "newest"))).toEqual(["b", "a", "d", "c"]);
-    expect(ids(sortProducts(products, "oldest"))).toEqual(["d", "a", "b", "c"]);
   });
 
   it("sin orden devuelve la misma lista", () => {
@@ -80,36 +103,91 @@ describe("sortProducts", () => {
   });
 });
 
-describe("selectVisibleProducts", () => {
-  it("filtra por categoría", () => {
-    expect(ids(selectVisibleProducts({ products, category: "Hogar" }))).toEqual([
-      "a",
-      "c",
-    ]);
+describe("filterByPrice", () => {
+  it("filtra por franja y excluye los productos sin precio", () => {
+    const list = [...products, product("e")];
+    expect(ids(filterByPrice(list, "0-20"))).toEqual(["d"]);
+    expect(ids(filterByPrice(list, "20-50"))).toEqual(["a", "c"]);
+    expect(ids(filterByPrice(list, "100-"))).toEqual(["b"]);
+    expect(filterByPrice(list, "")).toBe(list);
+  });
+});
+
+describe("selectListing", () => {
+  it("una categoría se ordena por atractivo", () => {
+    expect(ids(selectListing({ products, category: "Hogar" }).items)).toEqual(["c", "a"]);
   });
 
   it("Novedades muestra los más recientes", () => {
-    expect(
-      ids(selectVisibleProducts({ products, category: CATEGORY_NEW, latestCount: 2 })),
-    ).toEqual(["b", "a"]);
+    expect(ids(selectListing({ products, view: "new" }).items)).toEqual(["b", "a", "d"]);
   });
 
-  it("la búsqueda ignora la categoría, tildes y mayúsculas", () => {
-    expect(
-      ids(selectVisibleProducts({ products, category: "Electrónica", query: "LAMPARA" })),
-    ).toEqual(["a"]);
+  it("la búsqueda es global y la categoría actúa como filtro", () => {
+    const all = selectListing({ products, query: "LAMPARA" });
+    expect(ids(all.items)).toEqual(["a"]);
+
+    const refined = selectListing({ products, query: "a", category: "Electrónica" });
+    expect(refined.items.every((p) => p.category === "Electrónica")).toBe(true);
+  });
+
+  it("devuelve las categorías de los resultados para acotar la búsqueda", () => {
+    const { facets } = selectListing({ products, query: "camara" });
+    expect(facets).toEqual([{ name: "Electrónica", count: 1 }]);
+  });
+
+  it("combina búsqueda, precio y orden", () => {
+    const { items } = selectListing({
+      products,
+      query: "coche",
+      price: "0-20",
+    });
+    expect(items).toEqual([]);
   });
 
   it("aplica el filtro de favoritos", () => {
-    expect(
-      ids(
-        selectVisibleProducts({
-          products,
-          category: CATEGORY_ALL,
-          favoriteIds: new Set(["c", "d"]),
-        }),
-      ),
-    ).toEqual(["c", "d"]);
+    const { items } = selectListing({
+      products,
+      view: "favorites",
+      favoriteIds: new Set(["c", "d"]),
+    });
+    expect(ids(items)).toEqual(["c", "d"]);
+  });
+
+  it("indica la corrección ortográfica si la búsqueda no tiene resultados exactos", () => {
+    const { items, correctedQuery } = selectListing({ products, query: "auriculres" });
+    expect(ids(items)).toEqual(["d"]);
+    expect(correctedQuery).toBe("auriculares");
+  });
+});
+
+describe("getRelatedProducts", () => {
+  it("propone productos de la misma categoría con palabras en común", () => {
+    const list = [
+      product("x", { title: "Lámpara de pie LED" }),
+      product("y", { title: "Lámpara de mesa LED" }),
+      product("z", { title: "Cojín", category: "Textil" }),
+    ];
+    expect(ids(getRelatedProducts(list, list[0]))).toEqual(["y"]);
+  });
+});
+
+describe("findProduct", () => {
+  it("encuentra un producto por su id o por un id agrupado", () => {
+    const list = [product("a", { aliases: ["a~2"] })];
+    expect(findProduct(list, "a")?.id).toBe("a");
+    expect(findProduct(list, "a~2")?.id).toBe("a");
+    expect(findProduct(list, "zzz")).toBeNull();
+  });
+});
+
+describe("getStoreStats", () => {
+  it("calcula las cifras de la tienda", () => {
+    expect(getStoreStats(products)).toEqual({
+      total: 4,
+      categories: 2,
+      maxDiscount: 40,
+      avgDiscount: 32,
+    });
   });
 });
 

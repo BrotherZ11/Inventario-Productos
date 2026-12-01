@@ -106,3 +106,15 @@ export function getDiscountPercent(price, originalPrice) {
   }
   return Math.round((1 - price / originalPrice) * 100) || null;
 }
+
+const numberFormatter = new Intl.NumberFormat(LOCALE);
+
+/** Número con separador de miles ("2.874"). */
+export function formatNumber(value) {
+  return numberFormatter.format(value);
+}
+
+/** "1 producto" / "24 productos". */
+export function pluralize(count, singular, plural = `${singular}s`) {
+  return `${formatNumber(count)} ${count === 1 ? singular : plural}`;
+}

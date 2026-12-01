@@ -2,14 +2,24 @@ import { useState } from "react";
 import { ImageIcon } from "../ui/icons";
 
 /** Imagen con carga diferida y marcador de posición si falta o falla. */
-export default function ProductImage({ src, alt, className = "", ...props }) {
+export default function ProductImage({
+  src,
+  alt,
+  className = "",
+  eager = false,
+  ...props
+}) {
   const [failedSrc, setFailedSrc] = useState(null);
 
   if (!src || failedSrc === src) {
     return (
-      <div className="flex size-full flex-col items-center justify-center gap-1 text-slate-400">
-        <ImageIcon className="size-10 opacity-60" />
-        <span className="text-xs">Sin imagen</span>
+      <div
+        role={alt ? "img" : undefined}
+        aria-label={alt || undefined}
+        className="@container flex size-full flex-col items-center justify-center gap-1.5 rounded-lg bg-slate-50 text-slate-400"
+      >
+        <ImageIcon className="size-1/3 max-h-10 max-w-10 opacity-70" />
+        <span className="hidden text-xs @[8rem]:inline">Imagen no disponible</span>
       </div>
     );
   }
@@ -18,7 +28,7 @@ export default function ProductImage({ src, alt, className = "", ...props }) {
     <img
       src={src}
       alt={alt}
-      loading="lazy"
+      loading={eager ? "eager" : "lazy"}
       decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailedSrc(src)}

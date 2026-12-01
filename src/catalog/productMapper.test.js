@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   isAvailable,
+  makeShortTitle,
   rowToProduct,
   rowsToProducts,
+  sanitizeImageUrl,
   UNCATEGORIZED,
 } from "./productMapper";
 
@@ -38,6 +40,9 @@ describe("rowToProduct", () => {
       price: 12.5,
       originalPrice: 20,
       image: "https://example.com/a.jpg",
+      discount: 38,
+      stock: 1,
+      featured: false,
     });
     expect(p.date.getFullYear()).toBe(2024);
   });
@@ -58,8 +63,8 @@ describe("rowsToProducts", () => {
   it("descarta los no disponibles conservando el índice original para el id", () => {
     const rows = [
       row({ Disponible: "no", ASIN: "X" }),
-      row({ ASIN: "" }),
-      row({ ASIN: "B2" }),
+      row({ ASIN: "", Name: "Uno" }),
+      row({ ASIN: "B2", Name: "Dos" }),
     ];
     expect(rowsToProducts(rows).map((p) => p.id)).toEqual(["row-1", "B2"]);
   });
@@ -68,18 +73,29 @@ describe("rowsToProducts", () => {
 describe("rowsToProducts con datos inconsistentes", () => {
   it("unifica categorías que solo difieren en tildes o mayúsculas", () => {
     const rows = [
-      row({ ASIN: "1", Categoria: "Decoración" }),
-      row({ ASIN: "2", Categoria: "Decoracion" }),
-      row({ ASIN: "3", Categoria: "Decoracion" }),
-      row({ ASIN: "4", Categoria: "decoracion " }),
+      row({ ASIN: "1", Name: "a", Categoria: "Decoración" }),
+      row({ ASIN: "2", Name: "b", Categoria: "Decoracion" }),
+      row({ ASIN: "3", Name: "c", Categoria: "Decoracion" }),
+      row({ ASIN: "4", Name: "d", Categoria: "decoracion " }),
     ];
     expect(new Set(rowsToProducts(rows).map((p) => p.category))).toEqual(
-      new Set(["Decoracion"]),
+      new Set(["Decoración"]),
     );
   });
 
-  it("hace únicos los ASIN repetidos conservando el primero", () => {
-    const rows = [row({ ASIN: "A" }), row({ ASIN: "A" }), row({ ASIN: "A" })];
+  it("agrupa filas idénticas como unidades del mismo producto", () => {
+    const rows = [row({ ASIN: "A" }), row({ ASIN: "A" }), row({ ASIN: "B" })];
+    const products = rowsToProducts(rows);
+    expect(products).toHaveLength(1);
+    expect(products[0]).toMatchObject({ id: "A", stock: 3, aliases: ["A~2", "B"] });
+  });
+
+  it("hace únicos los ASIN repetidos de productos distintos", () => {
+    const rows = [
+      row({ ASIN: "A", Name: "Uno" }),
+      row({ ASIN: "A", Name: "Dos" }),
+      row({ ASIN: "A", Name: "Tres" }),
+    ];
     expect(rowsToProducts(rows).map((p) => p.id)).toEqual(["A", "A~2", "A~3"]);
   });
 
@@ -87,9 +103,60 @@ describe("rowsToProducts con datos inconsistentes", () => {
     const p = rowToProduct(row({ "Precio Venta": 0, "Consideration Amount": 0 }));
     expect(p.price).toBeNull();
     expect(p.originalPrice).toBeNull();
+    expect(p.discount).toBeNull();
   });
 
-  it("precalcula el texto de búsqueda", () => {
-    expect(rowToProduct(row({ Name: "Cámara Ñ" })).searchText).toBe("camara n");
+  it("descarta fotos que no son URLs", () => {
+    expect(rowToProduct(row({ Foto: "CANCELADO" })).image).toBe("");
+    expect(rowToProduct(row({ Foto: "no hay" })).image).toBe("");
+  });
+
+  it("indexa título y categoría para la búsqueda", () => {
+    const p = rowToProduct(row({ Name: "Cámaras Ñ", Categoria: "Electrónica" }));
+    expect(p.tokens).toEqual({ title: ["camara", "n"], category: ["electronica"] });
+  });
+
+  it("calcula el atractivo comercial de cada producto", () => {
+    expect(rowsToProducts([row()])[0].appeal).toBeGreaterThan(0);
+  });
+
+  it("respeta la columna opcional Top", () => {
+    expect(rowToProduct(row({ Top: "Sí" })).featured).toBe(true);
+  });
+});
+
+describe("sanitizeImageUrl", () => {
+  it.each([
+    ["https://m.media-amazon.com/x.jpg", "https://m.media-amazon.com/x.jpg"],
+    [" http://a.com/b.png ", "http://a.com/b.png"],
+    ["No aparece", ""],
+    [null, ""],
+  ])("%j → %j", (input, expected) => {
+    expect(sanitizeImageUrl(input)).toBe(expected);
+  });
+});
+
+describe("makeShortTitle", () => {
+  it("corta en el primer separador que deje un nombre con sentido", () => {
+    expect(
+      makeShortTitle(
+        "XPLORA X6 Play Gen2 Teléfono Reloj para niños(con SIM) - GPS, cámara, 4G",
+      ),
+    ).toBe("XPLORA X6 Play Gen2 Teléfono Reloj para niños(con SIM)");
+    expect(
+      makeShortTitle("NATPOW RGB Focos Led Exterior, Luces Exterior Jardin con Estaca"),
+    ).toBe("NATPOW RGB Focos Led Exterior");
+  });
+
+  it("deja intactos los títulos cortos", () => {
+    expect(makeShortTitle("Lámpara de mesa, blanca")).toBe("Lámpara de mesa, blanca");
+  });
+
+  it("recorta por palabras los títulos largos sin separadores", () => {
+    const short = makeShortTitle(
+      "Robot de piscina con cuatro ciclos de limpieza seleccionables y batería de larga duración para piscinas enterradas",
+    );
+    expect(short.length).toBeLessThanOrEqual(81);
+    expect(short.endsWith("…")).toBe(true);
   });
 });

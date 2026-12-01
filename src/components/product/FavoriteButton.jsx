@@ -7,16 +7,14 @@ export default function FavoriteButton({ title, isFavorite, onToggle, className 
       onClick={onToggle}
       aria-pressed={isFavorite}
       aria-label={
-        isFavorite ? `Quitar ${title} de favoritos` : `Añadir ${title} a favoritos`
+        isFavorite ? `Quitar ${title} de favoritos` : `Guardar ${title} en favoritos`
       }
-      title={isFavorite ? "Quitar de favoritos" : "Añadir a favoritos"}
-      className={`inline-flex size-9 items-center justify-center rounded-full shadow-sm ring-1 ring-black/5 transition hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 active:scale-95 ${
-        isFavorite
-          ? "bg-white text-red-500"
-          : "bg-white/90 text-slate-500 backdrop-blur hover:bg-white hover:text-red-500"
+      title={isFavorite ? "Quitar de favoritos" : "Guardar en favoritos"}
+      className={`inline-flex size-9 items-center justify-center rounded-full bg-white/95 ring-1 ring-slate-900/10 transition hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 ${
+        isFavorite ? "text-red-500" : "text-slate-500 hover:text-red-500"
       } ${className}`}
     >
-      <HeartIcon filled={isFavorite} className="size-5" />
+      <HeartIcon filled={isFavorite} className="size-[1.15rem]" />
     </button>
   );
 }

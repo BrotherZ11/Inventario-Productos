@@ -1,7 +1,20 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  /* Color de marca: naranja "oferta". Se usa con moderación (acciones
+     principales, enlaces destacados); los descuentos van en rojo. */
+  --color-brand-50: #fff7ed;
+  --color-brand-100: #ffedd5;
+  --color-brand-200: #fed7aa;
+  --color-brand-300: #fdba74;
+  --color-brand-400: #fb923c;
+  --color-brand-500: #f97316;
+  --color-brand-600: #ea580c;
+  --color-brand-700: #c2410c;
+  --color-brand-800: #9a3412;
+  --color-brand-900: #7c2d12;
 
   --animate-fade-in: fade-in 0.2s ease-out both;
   --animate-slide-up: slide-up 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -25,14 +38,20 @@
     color-scheme: light;
     -webkit-tap-highlight-color: transparent;
     scrollbar-color: var(--color-slate-300) transparent;
+    text-size-adjust: 100%;
   }
 
   body {
     @apply bg-slate-50 text-slate-800 antialiased;
+    font-feature-settings: "cv11", "ss01";
   }
 
   ::backdrop {
     animation: var(--animate-fade-in);
+  }
+
+  :focus-visible {
+    outline-color: var(--color-brand-600);
   }
 }
 
@@ -42,6 +61,15 @@
   &::-webkit-scrollbar {
     display: none;
   }
+}
+
+/* Espacio para la barra inferior del móvil (incluye la zona segura del iPhone). */
+@utility pb-tabbar {
+  padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 @media (prefers-reduced-motion: reduce) {

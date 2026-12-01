@@ -1,17 +1,21 @@
 import ProductCard from "./ProductCard";
 
-const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4";
+const GRID =
+  "grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5";
 
-export default function ProductGrid({ products, favoriteIds, onOpen, onToggleFavorite }) {
+/**
+ * Rejilla de productos. `productProps` agrupa lo que necesitan todas las
+ * tarjetas: favoritos, ids destacados y acciones.
+ */
+export default function ProductGrid({ products, productProps, headingLevel }) {
   return (
     <ul className={GRID}>
       {products.map((product) => (
         <li key={product.id}>
-          <ProductCard
+          <ConnectedCard
             product={product}
-            isFavorite={favoriteIds.has(product.id)}
-            onOpen={() => onOpen(product.id)}
-            onToggleFavorite={() => onToggleFavorite(product.id)}
+            productProps={productProps}
+            headingLevel={headingLevel}
           />
         </li>
       ))}
@@ -19,20 +23,57 @@ export default function ProductGrid({ products, favoriteIds, onOpen, onToggleFav
   );
 }
 
-export function ProductGridSkeleton({ count = 8 }) {
+/** Tarjeta con el estado compartido (favorito, top) ya resuelto. */
+export function ConnectedCard({ product, productProps, headingLevel }) {
+  const { favoriteIds, topIds, onOpen, onToggleFavorite } = productProps;
+  return (
+    <ProductCard
+      product={product}
+      isFavorite={favoriteIds.has(product.id)}
+      isTop={topIds?.has(product.id)}
+      headingLevel={headingLevel}
+      onOpen={() => onOpen(product.id)}
+      onToggleFavorite={() => onToggleFavorite(product)}
+    />
+  );
+}
+
+function SkeletonCard() {
+  return (
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div className="aspect-square animate-pulse bg-slate-100" />
+      <div className="space-y-2.5 border-t border-slate-100 p-3 sm:p-4">
+        <div className="h-2.5 w-1/3 animate-pulse rounded bg-slate-200" />
+        <div className="h-3.5 w-5/6 animate-pulse rounded bg-slate-200" />
+        <div className="h-3.5 w-2/3 animate-pulse rounded bg-slate-200" />
+        <div className="h-5 w-1/3 animate-pulse rounded bg-slate-200" />
+      </div>
+    </div>
+  );
+}
+
+export function ProductGridSkeleton({ count = 10 }) {
   return (
     <ul className={GRID} aria-busy="true" aria-label="Cargando productos">
       {Array.from({ length: count }, (_, i) => (
-        <li
-          key={i}
-          className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white"
-        >
-          <div className="aspect-4/3 animate-pulse bg-slate-200" />
-          <div className="space-y-3 p-4">
-            <div className="h-3 w-1/3 animate-pulse rounded bg-slate-200" />
-            <div className="h-4 w-5/6 animate-pulse rounded bg-slate-200" />
-            <div className="h-5 w-1/4 animate-pulse rounded bg-slate-200" />
-          </div>
+        <li key={i}>
+          <SkeletonCard />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function RailSkeleton({ count = 6 }) {
+  return (
+    <ul
+      className="flex gap-3 overflow-hidden sm:gap-4"
+      aria-busy="true"
+      aria-label="Cargando"
+    >
+      {Array.from({ length: count }, (_, i) => (
+        <li key={i} className="w-[44%] shrink-0 sm:w-[30%] md:w-[23%] lg:w-[18.5%]">
+          <SkeletonCard />
         </li>
       ))}
     </ul>

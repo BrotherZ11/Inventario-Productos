@@ -13,14 +13,19 @@ export default function useFavorites(user) {
     [stored],
   );
 
+  /**
+   * Añade o quita un producto. `aliases` son otros ids del mismo producto
+   * (filas agrupadas): si el favorito se guardó con uno de ellos, también
+   * se reconoce y se quita.
+   */
   const toggleFavorite = useCallback(
-    (id) => {
-      const target = String(id);
+    (id, aliases = []) => {
+      const ids = [String(id), ...aliases.map(String)];
       setStored((prev) => {
         const list = Array.isArray(prev) ? prev.map(String) : [];
-        return list.includes(target)
-          ? list.filter((x) => x !== target)
-          : [...list, target];
+        return list.some((x) => ids.includes(x))
+          ? list.filter((x) => !ids.includes(x))
+          : [...list, ids[0]];
       });
     },
     [setStored],

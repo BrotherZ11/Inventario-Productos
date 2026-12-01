@@ -1,4 +1,6 @@
-import { normalizeText, parseDate, parsePrice } from "../lib/format";
+import { getDiscountPercent, normalizeText, parseDate, parsePrice } from "../lib/format";
+import { withAppeal } from "./ranking";
+import { buildSearchTokens } from "./search";
 
 /** Correspondencia entre los campos del producto y las columnas de la hoja. */
 export const SHEET_COLUMNS = {
@@ -10,25 +12,97 @@ export const SHEET_COLUMNS = {
   image: "Foto",
   available: "Disponible",
   date: "Order Date",
+  featured: "Top",
 };
 
-export const UNCATEGORIZED = "Sin categoría";
+export const UNCATEGORIZED = "Otros";
+
+// Nombres bien escritos para las categorías que en la hoja llegan sin tildes.
+// Los enlaces antiguos (?cat=Electronica) siguen funcionando porque las
+// categorías se comparan sin tildes.
+const CATEGORY_NAMES = {
+  electronica: "Electrónica",
+  informatica: "Informática",
+  jardin: "Jardín",
+  decoracion: "Decoración",
+  "ninos/bebe": "Niños/Bebé",
+  "sin categoria": UNCATEGORIZED,
+};
 
 /** Una fila está disponible si la columna "Disponible" vale "Sí" (o es una casilla marcada). */
 export function isAvailable(value) {
   return value === true || normalizeText(value) === "si";
 }
 
+/** Solo se aceptan URLs http(s): la hoja a veces trae "no hay", "CANCELADO"… */
+export function sanitizeImageUrl(value) {
+  const url = String(value ?? "").trim();
+  return /^https?:\/\/\S+$/i.test(url) ? url : "";
+}
+
+const SHORT_TITLE_MAX = 80;
+// Separadores tras los que los títulos de marketplace suelen enumerar
+// características: "Reloj X, GPS, 4G - Resistente al agua (Negro)".
+const TITLE_BREAKS = [
+  " - ",
+  " – ",
+  " — ",
+  " | ",
+  ", ",
+  "; ",
+  ": ",
+  " (",
+  " [",
+  "【",
+  "（",
+];
+
+/**
+ * Nombre comercial corto a partir del título completo: corta en el primer
+ * separador que deje un nombre con sentido y, si sigue siendo largo, en el
+ * último espacio antes del límite.
+ */
+export function makeShortTitle(title) {
+  const clean = title.replace(/\s+/g, " ").trim();
+  if (clean.length <= 48) return clean;
+
+  let cut = clean.length;
+  for (const sep of TITLE_BREAKS) {
+    let from = 0;
+    let i;
+    while ((i = clean.indexOf(sep, from)) !== -1) {
+      if (i >= 20) {
+        cut = Math.min(cut, i);
+        break;
+      }
+      from = i + sep.length;
+    }
+  }
+
+  let short = clean.slice(0, cut).trim();
+  if (short.length > SHORT_TITLE_MAX) {
+    const space = short.lastIndexOf(" ", SHORT_TITLE_MAX);
+    short = `${short.slice(0, space > 40 ? space : SHORT_TITLE_MAX)}…`;
+  }
+  return short.replace(/[\s,;:–—-]+$/, "");
+}
+
 /**
  * @typedef {object} Product
  * @property {string} id
- * @property {string} title
+ * @property {string} title       Título completo de la hoja.
+ * @property {string} shortTitle  Nombre comercial corto para tarjetas.
  * @property {string} category
  * @property {number|null} price
  * @property {number|null} originalPrice
+ * @property {number|null} discount  Porcentaje de descuento (entero).
  * @property {string} image
  * @property {Date|null} date
- * @property {string} searchText  Título normalizado, precalculado para buscar.
+ * @property {boolean} featured   Marcado como "Top" en la hoja.
+ * @property {number} stock       Unidades (filas idénticas agrupadas).
+ * @property {string[]} aliases   Ids de las filas agrupadas en esta.
+ * @property {{title: string[], category: string[]}} tokens  Índice de búsqueda.
+ * @property {number} [appeal]    Atractivo comercial (ver ranking.js).
  */
 
 /** @returns {Product} */
@@ -41,17 +115,25 @@ export function rowToProduct(row, index = 0) {
     return n !== null && n > 0 ? n : null;
   };
 
-  const title = text("title") || "Producto";
+  const title = text("title").replace(/\s+/g, " ") || "Producto";
+  const category = text("category") || UNCATEGORIZED;
+  const price = amount("price");
+  const originalPrice = amount("originalPrice");
 
   return {
     id: text("id") || `row-${index}`,
     title,
-    category: text("category") || UNCATEGORIZED,
-    price: amount("price"),
-    originalPrice: amount("originalPrice"),
-    image: text("image"),
+    shortTitle: makeShortTitle(title),
+    category,
+    price,
+    originalPrice,
+    discount: getDiscountPercent(price, originalPrice),
+    image: sanitizeImageUrl(get("image")),
     date: parseDate(get("date")),
-    searchText: normalizeText(title),
+    featured: isAvailable(get("featured")),
+    stock: 1,
+    aliases: [],
+    tokens: buildSearchTokens(title, category),
   };
 }
 
@@ -71,13 +153,40 @@ function unifyCategories(products) {
   const canonical = new Map();
   for (const [key, counts] of variants) {
     const [best] = [...counts].reduce((a, b) => (b[1] > a[1] ? b : a));
-    canonical.set(key, best);
+    canonical.set(key, CATEGORY_NAMES[key] ?? best);
   }
 
   return products.map((p) => {
     const category = canonical.get(normalizeText(p.category));
-    return category === p.category ? p : { ...p, category };
+    return category === p.category
+      ? p
+      : { ...p, category, tokens: buildSearchTokens(p.title, category) };
   });
+}
+
+/**
+ * Agrupa filas que son el mismo artículo (mismo título, precio y foto): en la
+ * tienda se muestran una sola vez con el número de unidades. Los ids de las
+ * filas agrupadas se guardan en `aliases` para que sus enlaces y favoritos
+ * sigan funcionando.
+ */
+function mergeDuplicates(products) {
+  const byKey = new Map();
+  const result = [];
+  for (const p of products) {
+    const key = `${normalizeText(p.title)}|${p.price}|${p.image}`;
+    const existing = byKey.get(key);
+    if (existing) {
+      existing.stock += 1;
+      existing.aliases.push(p.id);
+      existing.featured ||= p.featured;
+      continue;
+    }
+    const copy = { ...p, aliases: [...p.aliases] };
+    byKey.set(key, copy);
+    result.push(copy);
+  }
+  return result;
 }
 
 /**
@@ -101,5 +210,5 @@ export function rowsToProducts(rows) {
     .filter(({ row }) => isAvailable(row[SHEET_COLUMNS.available]))
     .map(({ row, index }) => rowToProduct(row, index));
 
-  return ensureUniqueIds(unifyCategories(products));
+  return withAppeal(mergeDuplicates(ensureUniqueIds(unifyCategories(products))));
 }

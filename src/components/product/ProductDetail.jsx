@@ -1,25 +1,32 @@
 import { useEffect, useId, useRef } from "react";
-import { WHATSAPP_PHONE } from "../../config";
-import { buildProductShareUrl } from "../../lib/shareUrl";
-import { CloseIcon, HeartIcon, WhatsAppIcon } from "../ui/icons";
-import FavoriteButton from "./FavoriteButton";
+import { whatsappLink } from "../../config";
+import { buildProductShareUrl } from "../../lib/route";
+import Link from "../ui/Link";
+import Scroller from "../ui/Scroller";
+import { CheckIcon, CloseIcon, HeartIcon, TrophyIcon, WhatsAppIcon } from "../ui/icons";
 import Price from "./Price";
 import ProductImage from "./ProductImage";
+import { ConnectedCard } from "./ProductGrid";
 import ShareMenu from "./ShareMenu";
 
 /**
  * Ficha de producto en un <dialog> modal nativo: el navegador gestiona el
- * foco, la tecla Escape y la inercia del resto de la página.
+ * foco, la tecla Escape y la inercia del resto de la página. En el móvil se
+ * muestra como una hoja a pantalla casi completa.
  */
 export default function ProductDetail({
   product,
+  related,
   isFavorite,
+  isTop,
+  productProps,
   onToggleFavorite,
   onClose,
 }) {
   const dialogRef = useRef(null);
+  const scrollRef = useRef(null);
   const titleId = useId();
-  const { id, title, category, image, price, originalPrice } = product;
+  const { id, title, shortTitle, category, image, price, originalPrice, stock } = product;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -39,10 +46,16 @@ export default function ProductDetail({
     };
   }, []);
 
+  // Al pasar a un producto relacionado, volver arriba de la ficha.
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [id]);
+
   const shareUrl = buildProductShareUrl(id);
-  const whatsappUrl = `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(
-    `Hola, me interesa: ${title}\n${shareUrl}`,
-  )}`;
+  const whatsappUrl = whatsappLink(
+    `Hola, me interesa este producto: ${shortTitle}\n${shareUrl}`,
+  );
+  const showFullTitle = title !== shortTitle;
 
   return (
     <dialog
@@ -58,92 +71,150 @@ export default function ProductDetail({
         // Un clic directamente sobre el <dialog> es un clic en el fondo.
         if (e.target === e.currentTarget) onClose();
       }}
-      className="m-auto w-full max-w-4xl overflow-hidden rounded-3xl bg-white p-0 text-slate-800 shadow-2xl outline-none backdrop:bg-slate-900/60 backdrop:backdrop-blur-sm open:flex open:animate-slide-up open:flex-col max-sm:mb-0 max-sm:max-h-[92dvh] max-sm:max-w-none max-sm:rounded-b-none sm:max-h-[88dvh]"
+      className="m-auto w-full max-w-5xl overflow-hidden rounded-2xl bg-white p-0 text-slate-800 shadow-2xl outline-none backdrop:bg-slate-900/60 open:flex open:animate-slide-up open:flex-col max-sm:mb-0 max-sm:h-[94dvh] max-sm:max-h-[94dvh] max-sm:max-w-none max-sm:rounded-b-none sm:max-h-[90dvh]"
     >
-      <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-6">
-        <span className="truncate text-sm font-medium text-slate-500">
-          Detalles del producto
-        </span>
-        <div className="flex items-center gap-2">
-          <FavoriteButton
-            title={title}
-            isFavorite={isFavorite}
-            onToggle={onToggleFavorite}
-            className="bg-slate-100!"
-          />
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar"
-            className="inline-flex size-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-          >
-            <CloseIcon className="size-5" />
-          </button>
-        </div>
-      </header>
-
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <div className="grid md:grid-cols-2">
-          <div className="flex min-h-72 items-center justify-center bg-slate-50 p-6 md:p-8">
-            <ProductImage
-              src={image}
-              alt={title}
-              className="max-h-[50dvh] w-full rounded-xl object-contain md:max-h-[420px]"
-            />
-          </div>
-
-          <div className="flex flex-col gap-6 p-6 md:p-8">
-            <div>
-              <p className="text-xs font-semibold tracking-wide text-indigo-600 uppercase">
-                {category}
-              </p>
-              <h2
-                id={titleId}
-                className="mt-1 text-2xl leading-tight font-bold text-slate-900 md:text-3xl"
-              >
-                {title}
-              </h2>
-              <div className="mt-4">
-                <Price price={price} originalPrice={originalPrice} size="lg" />
-              </div>
-            </div>
-
-            <p className="text-slate-600">
-              Contacta con nosotros para más información sobre este producto. Estamos
-              disponibles para resolver tus dudas y gestionar tu pedido.
-            </p>
-
-            <div>
-              <ShareMenu title={title} url={shareUrl} />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <footer className="flex flex-col gap-3 border-t border-slate-100 bg-white px-4 py-4 sm:flex-row sm:px-6">
-        <a
-          href={whatsappUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-green-600 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-green-600/20 transition hover:bg-green-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 active:scale-[0.98]"
+      <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-2.5 sm:px-6">
+        <Link
+          to={{ cat: category }}
+          className="truncate rounded text-sm font-medium text-slate-600 hover:text-slate-900 hover:underline focus-visible:outline-2"
         >
-          <WhatsAppIcon />
-          Contactar por WhatsApp
-        </a>
+          {category}
+        </Link>
         <button
           type="button"
-          onClick={onToggleFavorite}
-          aria-pressed={isFavorite}
-          className={`inline-flex items-center justify-center gap-2 rounded-2xl border px-6 py-3.5 text-base font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
-            isFavorite
-              ? "border-red-100 bg-red-50 text-red-600 hover:bg-red-100"
-              : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-          }`}
+          onClick={onClose}
+          aria-label="Cerrar ficha"
+          className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 transition hover:bg-slate-200 focus-visible:outline-2"
         >
-          <HeartIcon filled={isFavorite} className="size-5" />
-          {isFavorite ? "En favoritos" : "Añadir a favoritos"}
+          <CloseIcon className="size-5" />
         </button>
-      </footer>
+      </header>
+
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="grid md:grid-cols-[1.1fr_1fr]">
+          <div className="relative flex items-center justify-center bg-white p-4 sm:p-8 md:border-r md:border-slate-100">
+            <div className="aspect-square w-full max-w-[min(100%,34dvh)] md:max-w-[440px]">
+              <ProductImage
+                src={image}
+                alt={shortTitle}
+                eager
+                className="size-full object-contain"
+              />
+            </div>
+            {product.discount !== null && (
+              <span className="absolute top-4 left-4 rounded-md bg-red-600 px-2 py-1 text-sm font-bold text-white sm:top-6 sm:left-6">
+                -{product.discount} %
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-5 p-5 sm:p-8">
+            <div>
+              {isTop && (
+                <p className="mb-2 inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-2 py-1 text-xs font-semibold text-white">
+                  <TrophyIcon className="size-3.5 text-brand-300" />
+                  Producto Top
+                </p>
+              )}
+              <h2
+                id={titleId}
+                className="text-xl leading-snug font-bold text-balance text-slate-900 sm:text-2xl"
+              >
+                {shortTitle}
+              </h2>
+              <div className="mt-4">
+                <Price
+                  price={price}
+                  originalPrice={originalPrice}
+                  size="lg"
+                  showSavings
+                />
+              </div>
+              <p className="mt-4 flex items-center gap-1.5 text-sm font-medium text-emerald-700">
+                <CheckIcon className="size-4" />
+                {stock > 1 ? `Disponible · ${stock} unidades` : "Disponible"}
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-2.5 sm:flex-row md:flex-col lg:flex-row">
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-green-600 px-5 text-base font-semibold text-white transition hover:bg-green-700 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] sm:flex-1 md:flex-none lg:flex-1"
+              >
+                <WhatsAppIcon />
+                Pedir por WhatsApp
+              </a>
+              <button
+                type="button"
+                onClick={onToggleFavorite}
+                aria-pressed={isFavorite}
+                className={`inline-flex h-12 items-center justify-center gap-2 rounded-lg border px-5 text-base font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                  isFavorite
+                    ? "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+                    : "border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
+                }`}
+              >
+                <HeartIcon filled={isFavorite} className="size-5" />
+                {isFavorite ? "Guardado" : "Guardar"}
+              </button>
+            </div>
+
+            <p className="text-sm leading-relaxed text-slate-600">
+              Escríbenos por WhatsApp para reservarlo o preguntarnos lo que necesites: te
+              respondemos personalmente.
+            </p>
+
+            {showFullTitle && (
+              <section
+                aria-labelledby={`${titleId}-desc`}
+                className="border-t border-slate-100 pt-5"
+              >
+                <h3
+                  id={`${titleId}-desc`}
+                  className="text-sm font-semibold text-slate-900"
+                >
+                  Descripción
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">{title}</p>
+              </section>
+            )}
+
+            <div className="border-t border-slate-100 pt-5">
+              <ShareMenu title={shortTitle} url={shareUrl} />
+            </div>
+          </div>
+        </div>
+
+        {related.length > 0 && (
+          <section
+            aria-labelledby={`${titleId}-related`}
+            className="border-t border-slate-100 bg-slate-50 px-4 py-6 sm:px-8"
+          >
+            <h3
+              id={`${titleId}-related`}
+              className="mb-4 text-base font-semibold text-slate-900"
+            >
+              También te puede interesar
+            </h3>
+            <Scroller as="ul" className="-mx-4 gap-3 px-4 pb-1 sm:-mx-0.5 sm:px-0.5">
+              {related.map((p) => (
+                <li
+                  key={p.id}
+                  className="w-[42%] shrink-0 snap-start sm:w-[28%] md:w-[22%] lg:w-[18%]"
+                >
+                  <ConnectedCard
+                    product={p}
+                    productProps={productProps}
+                    headingLevel={4}
+                  />
+                </li>
+              ))}
+            </Scroller>
+          </section>
+        )}
+      </div>
     </dialog>
   );
 }
