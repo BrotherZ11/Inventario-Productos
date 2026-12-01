@@ -195,7 +195,9 @@ export function productPath(product) {
 
 /** URL canónica de la web (configurable; por defecto, el dominio actual). */
 export function siteOrigin() {
-  const configured = import.meta.env?.VITE_SITE_URL;
+  // Solo se ejecuta en el navegador. Se lee la variable por su nombre (ver
+  // config/index.js) para no publicar el resto de variables VITE_*.
+  const configured = import.meta.env.VITE_SITE_URL;
   return (configured || window.location.origin).replace(/\/+$/, "");
 }
 

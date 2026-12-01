@@ -40,19 +40,31 @@ npm run dev
 
 ### Variables de entorno
 
-| Variable                                                                       | Obligatoria | Descripción                                                                |
-| ------------------------------------------------------------------------------ | ----------- | -------------------------------------------------------------------------- |
-| `VITE_SHEET_ID`                                                                | Sí          | ID de la hoja (la parte entre `/d/` y `/edit` en su URL).                  |
-| `VITE_SHEET_NAME`                                                              | No          | Nombre de la pestaña. Si se omite se usa la primera.                       |
-| `VITE_GOOGLE_CLIENT_ID`                                                        | No          | Client ID de OAuth para "Iniciar sesión con Google". Sin él no se muestra. |
-| `VITE_WHATSAPP_PHONE`                                                          | No          | Número para las consultas (`34600…`; 9 cifras sin prefijo = España).       |
-| `VITE_STORE_NAME`                                                              | No          | Nombre de la tienda (por defecto «Caza Ofertas»).                          |
-| `VITE_SITE_URL`                                                                | No          | Dominio público si no es el de producción de Vercel (`https://…`).         |
-| `VITE_LEGAL_OWNER`, `VITE_LEGAL_NIF`, `VITE_LEGAL_ADDRESS`, `VITE_LEGAL_EMAIL` | Recomendado | Datos del titular para el aviso legal y la privacidad.                     |
-| `VITE_GOOGLE_SITE_VERIFICATION`                                                | No          | Código de verificación de Google Search Console.                           |
-| `VITE_ADSENSE_CLIENT`, `VITE_ADSENSE_SLOT`                                     | No          | Activa los anuncios de Google AdSense (`ca-pub-…` y el id del bloque).     |
+| Variable                                                                       | Obligatoria | Descripción                                                                 |
+| ------------------------------------------------------------------------------ | ----------- | --------------------------------------------------------------------------- |
+| `SHEET_ID`                                                                     | Sí          | ID de la hoja (la parte entre `/d/` y `/edit`). Sin `VITE_`: no es público. |
+| `SHEET_NAME`                                                                   | No          | Nombre de la pestaña. Si se omite se usa la primera.                        |
+| `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`           | Recomendado | Cuenta de servicio para leer la hoja siendo **privada** (ver abajo).        |
+| `VITE_GOOGLE_CLIENT_ID`                                                        | No          | Client ID de OAuth para "Iniciar sesión con Google". Sin él no se muestra.  |
+| `VITE_WHATSAPP_PHONE`                                                          | No          | Número para las consultas (`34600…`; 9 cifras sin prefijo = España).        |
+| `VITE_STORE_NAME`                                                              | No          | Nombre de la tienda (por defecto «Caza Ofertas»).                           |
+| `VITE_SITE_URL`                                                                | No          | Dominio público si no es el de producción de Vercel (`https://…`).          |
+| `VITE_LEGAL_OWNER`, `VITE_LEGAL_NIF`, `VITE_LEGAL_ADDRESS`, `VITE_LEGAL_EMAIL` | Recomendado | Datos del titular para el aviso legal y la privacidad.                      |
+| `VITE_GOOGLE_SITE_VERIFICATION`                                                | No          | Código de verificación de Google Search Console.                            |
+| `VITE_ADSENSE_CLIENT`, `VITE_ADSENSE_SLOT`                                     | No          | Activa los anuncios de Google AdSense (`ca-pub-…` y el id del bloque).      |
 
-La hoja debe estar compartida como **"Cualquier persona con el enlace puede ver"**.
+La hoja la lee **solo el servidor**, y la web descarga de `/api/catalog`
+únicamente los productos disponibles y los campos públicos (nombre, categoría,
+precios, foto, fecha, marca). Nada más de la hoja (números de pedido, notas,
+productos no disponibles…) llega al navegador.
+
+**Hoja privada (recomendado).** En Google Cloud crea una cuenta de servicio,
+descarga su clave JSON y configura `GOOGLE_SERVICE_ACCOUNT_EMAIL`
+(`client_email`) y `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` (`private_key`). Activa
+la API de Google Sheets en ese proyecto, comparte la hoja con ese correo como
+**lector** y quita el acceso «Cualquier persona con el enlace». Sin cuenta de
+servicio, la hoja debe estar compartida como «Cualquier persona con el enlace
+puede ver».
 
 ### Columnas esperadas en la hoja
 
@@ -134,6 +146,9 @@ configura:
   formato de Google Merchant Center, válido también para Meta (Facebook,
   Instagram y catálogo de WhatsApp Business, con `/feed.xml?canal=meta`) y
   Pinterest. Solo incluye el precio de venta (sin precio tachado).
+- **`/api/catalog`** ([`api/catalog.js`](api/catalog.js)): el catálogo que
+  descarga la web (solo productos disponibles y campos públicos), cacheado 5
+  minutos en la CDN. `index.html` lo precarga a la vez que el código.
 - **`/robots.txt`** y **`/ads.txt`** (este último solo con AdSense configurado).
 - Las funciones se ejecutan en París (`cdg1`), cerca de los clientes.
 - Cabeceras de seguridad y caché larga para `/assets`.

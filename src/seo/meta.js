@@ -38,12 +38,12 @@ const VIEW_META = {
   top: {
     title: "Productos Top de marcas conocidas",
     description:
-      "Los productos más buscados de marcas conocidas, con descuento sobre su precio original.",
+      "Los productos más buscados de marcas conocidas, nuevos y precintados, más baratos que en Amazon.",
   },
   new: {
     title: "Novedades",
     description:
-      "Lo último que ha llegado a la tienda, siempre por debajo de su precio original.",
+      "Lo último que ha llegado a la tienda: productos nuevos y precintados, más baratos que en Amazon.",
   },
   all: {
     title: "Todo el catálogo",
@@ -152,7 +152,7 @@ export function getPageMeta({
   const discountText = maxDiscount ? ` hasta -${maxDiscount} %` : "";
   const base = {
     title: `${storeName} · Ofertas${discountText} en todo el catálogo`,
-    description: `Tienda online con todo rebajado${discountText} sobre su precio original: electrónica, hogar, juguetes, coche, belleza y más. Pide por WhatsApp.`,
+    description: `Productos de marca nuevos y precintados,${discountText} más baratos que en Amazon: electrónica, hogar, juguetes, coche, belleza y más. Pago con Bizum y entrega en mano.`,
     canonical: `${origin}/`,
     image: `${origin}/og-image.png`,
     type: "website",
@@ -247,7 +247,7 @@ export function getPageMeta({
       ...base,
       title: `${category}: ofertas${discountText}${pageSuffix} | ${storeName}`,
       description: truncate(
-        `Compra ${category.toLowerCase()} con descuento${discountText} sobre el precio original. Productos de marcas conocidas y pedido fácil por WhatsApp.`,
+        `${category}: productos nuevos y precintados${discountText} más baratos que en Amazon. Marcas conocidas, pago con Bizum y entrega en mano o envío.`,
       ),
       canonical: `${origin}${path}${route.page > 1 && !filtered ? `?page=${route.page}` : ""}`,
       jsonLd: [

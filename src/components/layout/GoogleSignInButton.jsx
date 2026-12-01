@@ -28,14 +28,13 @@ export default function GoogleSignInButton({ clientId, onLogin }) {
           auto_select: false,
           cancel_on_tap_outside: true,
         });
-        const compact = window.matchMedia("(max-width: 639px)").matches;
         google.accounts.id.renderButton(containerRef.current, {
-          // En móvil, solo el icono de Google para no ocupar otra fila.
-          type: compact ? "icon" : "standard",
+          type: "standard",
+          width: 240,
           theme: "outline",
           size: "large",
           shape: "pill",
-          text: "signin",
+          text: "signin_with",
           locale: "es",
         });
       })

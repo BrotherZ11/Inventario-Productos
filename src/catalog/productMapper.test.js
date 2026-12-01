@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  fromPublicCatalog,
   isAvailable,
   makeShortTitle,
   rowToProduct,
   rowsToProducts,
   sanitizeImageUrl,
+  toPublicCatalog,
   UNCATEGORIZED,
 } from "./productMapper.js";
 
@@ -158,5 +160,29 @@ describe("makeShortTitle", () => {
     );
     expect(short.length).toBeLessThanOrEqual(81);
     expect(short.endsWith("…")).toBe(true);
+  });
+});
+
+describe("catálogo público", () => {
+  const sheet = [
+    row({ ASIN: "B1", "Order Number": "406-1234567-1234567", Notas: "privado" }),
+    row({ ASIN: "B2", Disponible: "No" }),
+    row({ ASIN: "B3", Name: "Altavoz", Disponible: true }),
+  ];
+
+  it("solo publica los productos disponibles y los campos que usa la web", () => {
+    const catalog = toPublicCatalog(sheet);
+    expect(catalog.rows).toHaveLength(2);
+    const text = JSON.stringify(catalog);
+    expect(text).not.toContain("406-1234567");
+    expect(text).not.toContain("privado");
+    expect(text).not.toContain("Consideration");
+    expect(catalog.fields).not.toContain("featured"); // sin columna «Top»
+  });
+
+  it("al reconstruirlo da los mismos productos que la hoja", () => {
+    expect(rowsToProducts(fromPublicCatalog(toPublicCatalog(sheet)))).toEqual(
+      rowsToProducts(sheet),
+    );
   });
 });

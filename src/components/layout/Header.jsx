@@ -1,7 +1,7 @@
 import { GOOGLE_CLIENT_ID, STORE_NAME, whatsappLink } from "../../config";
 import Link from "../ui/Link";
 import { ChatIcon, HeartIcon } from "../ui/icons";
-import GoogleSignInButton from "./GoogleSignInButton";
+import SignInMenu from "./SignInMenu";
 import UserMenu from "./UserMenu";
 
 /** Franja superior con la propuesta de la tienda. */
@@ -10,9 +10,9 @@ export function AnnouncementBar({ maxDiscount }) {
     <div className="bg-ink-950 text-ink-200">
       <div className="mx-auto flex h-9 max-w-7xl items-center justify-center gap-6 px-4 text-xs sm:justify-between sm:px-6 lg:px-8">
         <p className="truncate">
-          <span className="sm:hidden">Todo el catálogo rebajado</span>
+          <span className="sm:hidden">Nuevos y precintados</span>
           <span className="hidden sm:inline">
-            Todo el catálogo por debajo de su precio original
+            Productos nuevos y precintados, más baratos que en Amazon
           </span>
           {maxDiscount ? (
             <>
@@ -79,7 +79,7 @@ export default function Header({ search, favoritesCount, user, onLogin, onLogout
               {user ? (
                 <UserMenu user={user} onLogout={onLogout} />
               ) : (
-                <GoogleSignInButton clientId={GOOGLE_CLIENT_ID} onLogin={onLogin} />
+                <SignInMenu clientId={GOOGLE_CLIENT_ID} onLogin={onLogin} />
               )}
             </div>
           )}

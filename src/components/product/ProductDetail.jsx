@@ -8,7 +8,10 @@ import {
   ChevronRightIcon,
   CloseIcon,
   HeartIcon,
+  PackageIcon,
   TrophyIcon,
+  TruckIcon,
+  WalletIcon,
   WhatsAppIcon,
 } from "../ui/icons";
 import Price from "./Price";
@@ -16,6 +19,25 @@ import ProductImage from "./ProductImage";
 import { ConnectedCard } from "./ProductGrid";
 import ShareMenu from "./ShareMenu";
 import { button, iconButton, textLink } from "../ui/styles";
+
+/** Condiciones de compra que se muestran en cada ficha (ver «Condiciones de venta»). */
+const PURCHASE_INFO = [
+  {
+    icon: PackageIcon,
+    title: "Nuevo y precintado",
+    text: "Sin abrir, en su caja original.",
+  },
+  {
+    icon: WalletIcon,
+    title: "Pago con Bizum",
+    text: "Solo cuando confirmamos el pedido por WhatsApp.",
+  },
+  {
+    icon: TruckIcon,
+    title: "Entrega en mano o envío",
+    text: "Preferimos entregarlo en mano; si no, te lo enviamos según tu zona.",
+  },
+];
 
 /**
  * Ficha de producto en un <dialog> modal nativo: el navegador gestiona el
@@ -107,6 +129,7 @@ export default function ProductDetail({
                 src={image}
                 alt={shortTitle}
                 eager
+                variant="large"
                 className="size-full object-contain mix-blend-multiply"
               />
             </div>
@@ -157,7 +180,7 @@ export default function ProductDetail({
               </div>
               {product.discount !== null && (
                 <p className="mt-2 text-xs text-ink-500">
-                  Precio tachado: precio de referencia en tiendas online.{" "}
+                  Precio tachado: precio en Amazon cuando lo adquirimos.{" "}
                   <Link
                     to={{ legal: "condiciones" }}
                     className="underline underline-offset-2"
@@ -206,10 +229,21 @@ export default function ProductDetail({
               </button>
             </div>
 
-            <p className="text-sm leading-relaxed text-ink-600">
-              Escríbenos por WhatsApp para reservarlo o preguntarnos lo que necesites: te
-              respondemos personalmente.
-            </p>
+            {/* Lo que hay que saber antes de pedir, sin tener que preguntarlo. */}
+            <ul className="grid gap-3 rounded-lg bg-ink-50 p-4 text-sm">
+              {PURCHASE_INFO.map(({ icon: Icon, title, text }) => (
+                <li key={title} className="flex gap-3">
+                  <Icon
+                    className="mt-0.5 size-5 shrink-0 text-ink-900"
+                    strokeWidth={1.75}
+                  />
+                  <span>
+                    <span className="block font-semibold text-ink-950">{title}</span>
+                    <span className="block leading-relaxed text-ink-600">{text}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
 
             {showFullTitle && (
               <section

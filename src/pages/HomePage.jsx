@@ -5,24 +5,36 @@ import Hero from "../components/home/Hero";
 import ProductRail from "../components/home/ProductRail";
 import AdSlot from "../components/ui/AdSlot";
 import { ErrorState } from "../components/ui/States";
-import { ChatIcon, HeartIcon, TagIcon, WhatsAppIcon } from "../components/ui/icons";
+import {
+  PackageIcon,
+  TagIcon,
+  TruckIcon,
+  WalletIcon,
+  WhatsAppIcon,
+} from "../components/ui/icons";
 import { button } from "../components/ui/styles";
 
+// Las condiciones de compra, a la vista (ver «Condiciones de venta»).
 const BENEFITS = [
   {
     icon: TagIcon,
-    title: "Siempre rebajado",
-    text: "Cada producto cuesta menos que su precio original.",
+    title: "Más barato que en Amazon",
+    text: "Por debajo de su precio en Amazon.",
   },
   {
-    icon: ChatIcon,
-    title: "Trato directo",
-    text: "Pregunta o reserva por WhatsApp y te respondemos en persona.",
+    icon: PackageIcon,
+    title: "Nuevos y precintados",
+    text: "Sin abrir, en su caja original.",
   },
   {
-    icon: HeartIcon,
-    title: "Guarda tus favoritos",
-    text: "Marca lo que te guste y compártelo con un enlace.",
+    icon: WalletIcon,
+    title: "Pago con Bizum",
+    text: "Al confirmar el pedido por WhatsApp.",
+  },
+  {
+    icon: TruckIcon,
+    title: "Entrega en mano",
+    text: "O envío según tu zona.",
   },
 ];
 
@@ -49,9 +61,12 @@ export default function HomePage({ status, error, onRetry, sections, productProp
 
       {/* En el móvil se omiten: la franja superior ya lo dice y así los
           productos aparecen antes. */}
-      <ul className="mt-6 hidden grid-cols-3 divide-x divide-ink-200 border-y border-ink-200 py-6 sm:grid">
+      <ul className="mt-6 hidden gap-y-5 border-y border-ink-200 py-6 sm:grid sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-ink-200">
         {BENEFITS.map(({ icon: Icon, title, text }) => (
-          <li key={title} className="flex items-start gap-3.5 px-6 first:pl-0 last:pr-0">
+          <li
+            key={title}
+            className="flex items-start gap-3.5 lg:px-6 lg:first:pl-0 lg:last:pr-0"
+          >
             <Icon className="mt-0.5 size-5 shrink-0 text-ink-900" strokeWidth={1.75} />
             <span>
               <span className="block text-sm font-semibold text-ink-950">{title}</span>

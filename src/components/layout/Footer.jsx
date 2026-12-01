@@ -19,8 +19,9 @@ export default function Footer({ categories }) {
             </span>
           </div>
           <p className="mt-5 text-sm leading-relaxed text-ink-400">
-            Productos de marca con descuento sobre su precio original. Si tienes cualquier
-            duda sobre un artículo, escríbenos y te respondemos personalmente.
+            Productos de marca nuevos y precintados, más baratos que en Amazon. Pago con
+            Bizum y entrega en mano o envío. Si tienes cualquier duda, escríbenos y te
+            respondemos personalmente.
           </p>
           <a
             href={whatsappLink("Hola, tengo una consulta sobre la tienda.")}

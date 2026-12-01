@@ -372,6 +372,7 @@ function SuggestionOption({
         <ProductImage
           src={product.image}
           alt=""
+          variant="thumb"
           className="size-full object-contain mix-blend-multiply"
         />
       </span>

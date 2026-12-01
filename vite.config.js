@@ -1,3 +1,6 @@
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { brotliCompressSync } from "node:zlib";
 import { defineConfig, loadEnv } from "vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import babel from "@rolldown/plugin-babel";
@@ -48,10 +51,58 @@ function seoHead(env, siteUrl) {
   };
 }
 
+/**
+ * En local no existen las funciones de Vercel: /api/catalog se sirve desde
+ * aquí con el mismo código que en producción (api/catalog.js), tanto en
+ * `npm run dev` como en `npm run preview`.
+ */
+function localCatalogApi() {
+  const handler = (load) => async (req, res, next) => {
+    try {
+      const { GET } = await load();
+      const response = await GET(new Request("http://localhost/api/catalog"));
+      res.statusCode = response.status;
+      response.headers.forEach((value, key) => res.setHeader(key, value));
+      let body = Buffer.from(await response.arrayBuffer());
+      // Comprimido como en Vercel, para medir en local con datos realistas.
+      if (/\bbr\b/.test(req.headers["accept-encoding"] ?? "")) {
+        body = brotliCompressSync(body);
+        res.setHeader("content-encoding", "br");
+      }
+      res.end(body);
+    } catch (error) {
+      next(error);
+    }
+  };
+  return {
+    name: "local-catalog-api",
+    configureServer(server) {
+      server.middlewares.use(
+        "/api/catalog",
+        handler(() => server.ssrLoadModule("/api/catalog.js")),
+      );
+    },
+    configurePreviewServer(server) {
+      const file = pathToFileURL(path.resolve("api/catalog.js")).href;
+      server.middlewares.use(
+        "/api/catalog",
+        handler(() => import(file)),
+      );
+    },
+  };
+}
+
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
   const siteUrl = resolveSiteUrl(env);
+  // El servidor local (dev y preview) necesita las variables sin prefijo
+  // (SHEET_ID…) del archivo .env para leer la hoja, igual que en Vercel.
+  if (command === "serve") {
+    for (const [key, value] of Object.entries(loadEnv(mode, process.cwd(), ""))) {
+      process.env[key] ??= value;
+    }
+  }
 
   return {
     plugins: [
@@ -60,6 +111,7 @@ export default defineConfig(({ mode }) => {
       babel({ presets: [reactCompilerPreset()] }),
       tailwindcss(),
       seoHead(env, siteUrl),
+      localCatalogApi(),
     ],
     define: {
       "import.meta.env.VITE_SITE_URL": JSON.stringify(siteUrl),

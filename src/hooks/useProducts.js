@@ -1,9 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
-import { SHEET_ID, SHEET_NAME } from "../config";
-import { fetchSheetRows } from "../lib/googleSheets";
-import { rowsToProducts } from "../catalog/productMapper";
+import { fromPublicCatalog, rowsToProducts } from "../catalog/productMapper";
 
-/** Descarga y normaliza los productos disponibles de la hoja de cálculo. */
+/**
+ * Catálogo de la tienda. Se pide a /api/catalog (el servidor lee la hoja de
+ * Google y publica solo los productos disponibles); index.html lo precarga
+ * para que llegue a la vez que el código de la web.
+ */
+export async function fetchCatalog({ signal } = {}) {
+  const res = await fetch("/api/catalog", { signal });
+  if (!res.ok) throw new Error(`No se pudo cargar el catálogo (HTTP ${res.status}).`);
+  return rowsToProducts(fromPublicCatalog(await res.json()));
+}
+
+/** Descarga y normaliza los productos disponibles. */
 export default function useProducts() {
   const [state, setState] = useState({
     status: "loading",
@@ -15,9 +24,9 @@ export default function useProducts() {
   useEffect(() => {
     const controller = new AbortController();
 
-    fetchSheetRows(SHEET_ID, SHEET_NAME, { signal: controller.signal })
-      .then((rows) => {
-        setState({ status: "success", products: rowsToProducts(rows), error: null });
+    fetchCatalog({ signal: controller.signal })
+      .then((products) => {
+        setState({ status: "success", products, error: null });
       })
       .catch((error) => {
         if (controller.signal.aborted) return;

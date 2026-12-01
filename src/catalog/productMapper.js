@@ -228,3 +228,46 @@ export function rowsToProducts(rows) {
     withAppeal(mergeDuplicates(ensureUniqueIds(unifyCategories(products)))),
   );
 }
+
+// Campos que la web necesita. El resto de columnas de la hoja (número de
+// pedido, fecha de envío, notas…) nunca sale del servidor.
+const PUBLIC_FIELDS = [
+  "id",
+  "title",
+  "category",
+  "price",
+  "originalPrice",
+  "image",
+  "date",
+  "featured",
+  "brand",
+];
+
+/**
+ * Catálogo público a partir de las filas de la hoja: solo los productos
+ * disponibles y solo los campos de PUBLIC_FIELDS, en formato compacto
+ * (`fields` + una lista de valores por fila). Lo sirve /api/catalog.
+ * @returns {{ fields: string[], rows: unknown[][] }}
+ */
+export function toPublicCatalog(rows) {
+  const available = rows.filter((row) => isAvailable(row[SHEET_COLUMNS.available]));
+  // Las columnas opcionales (Top, Marca) solo se envían si existen.
+  const fields = PUBLIC_FIELDS.filter((field) =>
+    available.some((row) => (row[SHEET_COLUMNS[field]] ?? "") !== ""),
+  );
+  return {
+    fields,
+    rows: available.map((row) => fields.map((field) => row[SHEET_COLUMNS[field]] ?? "")),
+  };
+}
+
+/** Filas con las columnas de la hoja a partir del catálogo público. */
+export function fromPublicCatalog({ fields, rows }) {
+  return rows.map((values) => {
+    const row = { [SHEET_COLUMNS.available]: true };
+    fields.forEach((field, i) => {
+      if (SHEET_COLUMNS[field]) row[SHEET_COLUMNS[field]] = values[i];
+    });
+    return row;
+  });
+}

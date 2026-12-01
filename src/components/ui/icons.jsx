@@ -239,6 +239,34 @@ export function BoxesIcon(props) {
   );
 }
 
+export function WalletIcon(props) {
+  return (
+    <Icon {...props}>
+      <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+      <path d="M11 18.5h2" />
+    </Icon>
+  );
+}
+
+export function TruckIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M3 6h11v10H3zM14 9h4l3 3.5V16h-7" />
+      <circle cx="7" cy="17.5" r="1.75" />
+      <circle cx="17.5" cy="17.5" r="1.75" />
+    </Icon>
+  );
+}
+
+export function UserIcon(props) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21a8 8 0 0 1 16 0" />
+    </Icon>
+  );
+}
+
 export function SlidersIcon(props) {
   return (
     <Icon {...props}>

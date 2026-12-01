@@ -23,19 +23,22 @@ export default function Hero({ stats, showcase, onOpenProduct }) {
           >
             {stats.maxDiscount ? (
               <>
-                Hasta un <span className="text-brand-600">{stats.maxDiscount} %</span> más
-                barato que su precio original
+                Hasta un{" "}
+                <span className="whitespace-nowrap text-brand-600">
+                  {stats.maxDiscount} %
+                </span>{" "}
+                más barato que en Amazon
               </>
             ) : (
-              <>Todo más barato que su precio original</>
+              <>Más barato que en Amazon</>
             )}
           </h1>
           <p className="mt-3 max-w-lg text-[0.9375rem] leading-relaxed text-ink-600 sm:mt-5 sm:text-lg">
-            Más de {formatNumber(Math.floor(stats.total / 100) * 100)} productos de marca
-            con descuento.
+            Más de {formatNumber(Math.floor(stats.total / 100) * 100)} productos de marca,
+            nuevos y precintados.
             <span className="hidden sm:inline">
               {" "}
-              Elige, escríbenos por WhatsApp y te lo reservamos.
+              Pago con Bizum y entrega en mano o envío.
             </span>
           </p>
 

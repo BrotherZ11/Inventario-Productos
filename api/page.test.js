@@ -111,7 +111,9 @@ describe("api/page", () => {
     expect(res.status).toBe(200);
     expect(html).toContain("<title>Caza Ofertas · Ofertas hasta -26 %");
     expect(html).toContain('rel="canonical" href="https://tienda.es/"');
-    expect(html).toMatch(/<h1>Caza Ofertas: ofertas hasta un 26 %/);
+    expect(html).toMatch(
+      /<h1>Caza Ofertas: productos nuevos y precintados hasta un 26 % más baratos que en Amazon<\/h1>/,
+    );
     expect(html).toContain(
       'href="/producto/B0LEGO/lego-minecraft-minibiomas-de-juguete"',
     );

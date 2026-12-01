@@ -70,7 +70,7 @@ ${product.brand ? `<p>Marca: ${escapeHtml(product.brand.name)}</p>` : ""}
     });
     const latest = selectListing({ products: catalog.products, view: "new" }).items;
     return `<main class="pre">
-<h1>${escapeHtml(STORE_NAME)}: ofertas${stats.maxDiscount ? ` hasta un ${stats.maxDiscount} % más baratas` : ""} que su precio original</h1>
+<h1>${escapeHtml(STORE_NAME)}: productos nuevos y precintados${stats.maxDiscount ? ` hasta un ${stats.maxDiscount} %` : ""} más baratos que en Amazon</h1>
 <p>${formatNumber(stats.total)} productos con descuento en electrónica, hogar, juguetes, coche, belleza y más. Pide por WhatsApp.</p>
 <p>${link(buildUrl(makeRoute({ view: "top" })), "Productos Top")} · ${link(buildUrl(makeRoute({ view: "new" })), "Novedades")} · ${link(buildUrl(makeRoute({ view: "all" })), "Todo el catálogo")}</p>
 <h2>Productos Top de marcas conocidas</h2>
@@ -85,7 +85,7 @@ ${categoriesNav}
   let intro = "";
   if (category) {
     title = category;
-    intro = `Ofertas de ${category.toLowerCase()} con descuento sobre su precio original.`;
+    intro = `${category}: productos nuevos y precintados, más baratos que en Amazon.`;
   } else if (route.view === "top" || route.view === "all" || route.view === "new") {
     title = VIEWS[route.view].label;
     intro = `${VIEWS[route.view].description}.`;

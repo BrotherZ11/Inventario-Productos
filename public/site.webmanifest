@@ -1,7 +1,7 @@
 {
   "name": "Caza Ofertas",
   "short_name": "Caza Ofertas",
-  "description": "Todo el catálogo por debajo de su precio original.",
+  "description": "Productos nuevos y precintados, más baratos que en Amazon.",
   "lang": "es",
   "start_url": "/",
   "display": "standalone",

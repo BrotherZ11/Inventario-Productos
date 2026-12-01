@@ -246,46 +246,96 @@ function Condiciones() {
       <h2>1. Cómo comprar</h2>
       <p>
         Esta web es un catálogo. Para comprar, pulsa «Pedir por WhatsApp» en el producto
-        que te interese. Por WhatsApp te confirmamos la disponibilidad, el precio total,
-        la forma de entrega y el pago. La compra se cierra cuando ambas partes confirmáis
-        estos datos.
+        que te interese. Por WhatsApp te confirmamos la disponibilidad, el precio total y
+        la forma de entrega. La compra se cierra cuando ambas partes confirmáis estos
+        datos.
       </p>
 
-      <h2>2. Precios</h2>
+      <h2>2. Estado de los productos</h2>
+      <p>
+        Todos los productos son nuevos: se entregan sin abrir, en su caja original
+        precintada.
+      </p>
+
+      <h2>3. Precios</h2>
       <p>
         Los precios se muestran en euros. El precio tachado es un precio de referencia: el
-        precio de venta habitual del producto en tiendas online en el momento en que lo
-        adquirimos. No es un precio anterior aplicado por esta tienda. El porcentaje de
-        descuento se calcula respecto a ese precio de referencia. Si hubiera gastos de
-        envío, se indican antes de confirmar el pedido.
+        precio de venta del producto en Amazon en el momento en que lo adquirimos, que
+        puede haber cambiado desde entonces. No es un precio anterior aplicado por esta
+        tienda. El porcentaje de descuento se calcula respecto a ese precio de referencia.
       </p>
 
-      <h2>3. Disponibilidad</h2>
+      <h2>4. Pago</h2>
+      <p>
+        El pago se realiza por Bizum una vez confirmado el pedido por WhatsApp. No se
+        realiza ningún cargo hasta que ambas partes confirmáis la compra.
+      </p>
+
+      <h2>5. Entrega y envío</h2>
+      <ul>
+        <li>
+          <strong>Entrega en mano (preferente):</strong> si estás en una zona cercana,
+          acordamos contigo el lugar y la hora.
+        </li>
+        <li>
+          <strong>Envío:</strong> si la entrega en mano no es posible, lo enviamos a tu
+          domicilio. El coste y el plazo dependen de la zona y se indican antes de
+          confirmar el pedido.
+        </li>
+      </ul>
+
+      <h2>6. Disponibilidad</h2>
       <p>
         Las unidades son limitadas. Si un producto se agota mientras hablamos, te lo
         indicaremos y no se realizará ningún cargo.
       </p>
 
-      <h2>4. Derecho de desistimiento</h2>
+      <h2>7. Derecho de desistimiento</h2>
       <p>
         Si compras como consumidor a distancia, dispones de 14 días naturales desde la
         entrega para desistir de la compra sin necesidad de justificación, de acuerdo con
         el Real Decreto Legislativo 1/2007 (Ley General para la Defensa de los
-        Consumidores y Usuarios). Para ejercerlo, comunícanoslo {contact}. Te devolveremos
-        el importe pagado en un máximo de 14 días desde que recibamos el producto, que
-        debe devolverse en buen estado. Salvo que se acuerde otra cosa, los gastos de
+        Consumidores y Usuarios). Para ejercerlo, comunícanoslo {contact}; puedes usar el
+        modelo de formulario de abajo, aunque no es obligatorio. Te devolveremos el
+        importe pagado en un máximo de 14 días desde que recibamos el producto, que debe
+        devolverse en buen estado. Salvo que se acuerde otra cosa, los gastos de
         devolución corren a cargo del comprador. No se aplica a productos precintados que,
         por motivos de higiene o salud, se hayan desprecintado tras la entrega.
       </p>
+      <h3>Modelo de formulario de desistimiento</h3>
+      <p>
+        (Solo debe cumplimentar y enviar el presente formulario si desea desistir del
+        contrato).
+      </p>
+      <ul>
+        <li>
+          A la atención de {LEGAL.owner || "[titular]"}
+          {LEGAL.address ? `, ${LEGAL.address}` : ""}
+          {LEGAL.email ? `, ${LEGAL.email}` : ""}:
+        </li>
+        <li>
+          Por la presente le comunico/comunicamos (*) que desisto de mi/desistimos de
+          nuestro (*) contrato de venta del siguiente bien (*):
+        </li>
+        <li>Pedido el/recibido el (*):</li>
+        <li>Nombre del consumidor o de los consumidores:</li>
+        <li>Domicilio del consumidor o de los consumidores:</li>
+        <li>
+          Firma del consumidor o de los consumidores (solo si el presente formulario se
+          presenta en papel):
+        </li>
+        <li>Fecha:</li>
+      </ul>
+      <p>(*) Táchese lo que no proceda.</p>
 
-      <h2>5. Garantía</h2>
+      <h2>8. Garantía</h2>
       <p>
         Los productos cuentan con la garantía legal que corresponda según la normativa de
         consumo. Si un producto llega con un defecto, escríbenos {contact} y te
         ofreceremos la reparación, la sustitución o el reembolso.
       </p>
 
-      <h2>6. Atención al cliente</h2>
+      <h2>9. Atención al cliente</h2>
       <p>Para cualquier duda o reclamación puedes contactar {contact}.</p>
     </>
   );
