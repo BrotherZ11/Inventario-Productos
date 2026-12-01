@@ -5,14 +5,8 @@ import Hero from "../components/home/Hero";
 import ProductRail from "../components/home/ProductRail";
 import AdSlot from "../components/ui/AdSlot";
 import { ErrorState } from "../components/ui/States";
-import {
-  ChatIcon,
-  HeartIcon,
-  SparklesIcon,
-  TagIcon,
-  TrophyIcon,
-  WhatsAppIcon,
-} from "../components/ui/icons";
+import { ChatIcon, HeartIcon, TagIcon, WhatsAppIcon } from "../components/ui/icons";
+import { button } from "../components/ui/styles";
 
 const BENEFITS = [
   {
@@ -48,91 +42,89 @@ export default function HomePage({ status, error, onRetry, sections, productProp
   return (
     <>
       {loading ? (
-        <div className="mt-2 h-56 animate-pulse rounded-2xl bg-slate-200 sm:h-[26rem]" />
+        <div className="h-64 animate-pulse rounded-xl bg-ink-100 sm:h-[28rem]" />
       ) : (
-        <div className="mt-2">
-          <Hero stats={stats} showcase={showcase} onOpenProduct={productProps.onOpen} />
-        </div>
+        <Hero stats={stats} showcase={showcase} onOpenProduct={productProps.onOpen} />
       )}
 
       {/* En el móvil se omiten: la franja superior ya lo dice y así los
           productos aparecen antes. */}
-      <ul className="mt-4 hidden grid-cols-3 gap-4 sm:grid">
+      <ul className="mt-6 hidden grid-cols-3 divide-x divide-ink-200 border-y border-ink-200 py-6 sm:grid">
         {BENEFITS.map(({ icon: Icon, title, text }) => (
-          <li
-            key={title}
-            className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4"
-          >
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
-              <Icon className="size-5" />
-            </span>
+          <li key={title} className="flex items-start gap-3.5 px-6 first:pl-0 last:pr-0">
+            <Icon className="mt-0.5 size-5 shrink-0 text-ink-900" strokeWidth={1.75} />
             <span>
-              <span className="block text-sm leading-tight font-semibold text-slate-900">
-                {title}
+              <span className="block text-sm font-semibold text-ink-950">{title}</span>
+              <span className="mt-0.5 block text-sm leading-relaxed text-ink-600">
+                {text}
               </span>
-              <span className="mt-0.5 block text-sm text-slate-600">{text}</span>
             </span>
           </li>
         ))}
       </ul>
 
+      {/* Orden pensado para vender (ver catalog/homeSections.js): primero lo
+          que más atrae, después ayuda para orientarse, y lo nuevo y las marcas
+          para quien sigue bajando. */}
       <ProductRail
         id="top"
+        eyebrow="Selección"
         title="Productos Top"
         subtitle="Marcas conocidas y lo más buscado, con descuento"
-        icon={TrophyIcon}
         products={top}
         loading={loading}
         viewAllTo={{ view: "top" }}
         productProps={productProps}
       />
 
-      <CategoryTiles tiles={tiles} />
-
-      <BrandList brands={brands} />
-
-      <AdSlot />
-
-      <ProductRail
-        id="new"
-        title="Novedades"
-        subtitle="Lo último que ha llegado a la tienda"
-        icon={SparklesIcon}
-        products={latest}
-        loading={loading}
-        viewAllTo={{ view: "new" }}
-        viewAllLabel="Ver novedades"
-        productProps={productProps}
-      />
-
       <ProductRail
         id="budget"
+        eyebrow="Pequeños precios"
         title="Por menos de 20 €"
-        subtitle="Detalles y caprichos a muy buen precio"
-        icon={TagIcon}
+        subtitle="Marcas conocidas a precio de capricho"
         products={budget}
         loading={loading}
         viewAllTo={{ view: "all", price: "0-20" }}
         productProps={productProps}
       />
 
+      <CategoryTiles tiles={tiles} />
+
+      <AdSlot />
+
+      <ProductRail
+        id="new"
+        eyebrow="Recién llegado"
+        title="Novedades"
+        subtitle="Lo último que ha llegado a la tienda"
+        products={latest}
+        loading={loading}
+        viewAllTo={{ view: "new" }}
+        productProps={productProps}
+      />
+
+      <BrandList brands={brands} />
+
       <section
         aria-labelledby="help-title"
-        className="mt-12 flex flex-col items-start gap-5 rounded-2xl border border-green-200 bg-green-50 p-6 sm:mt-16 sm:flex-row sm:items-center sm:justify-between sm:p-8"
+        className="mt-14 flex flex-col items-start gap-6 rounded-xl bg-ink-950 px-6 py-8 text-white sm:mt-20 sm:flex-row sm:items-center sm:justify-between sm:px-12 sm:py-12"
       >
-        <div>
-          <h2 id="help-title" className="text-lg font-bold text-slate-900 sm:text-xl">
+        <div className="max-w-xl">
+          <h2
+            id="help-title"
+            className="text-xl font-semibold tracking-tight text-balance sm:text-[1.75rem]"
+          >
             ¿Buscas algo concreto y no lo encuentras?
           </h2>
-          <p className="mt-1 text-sm text-slate-700 sm:text-base">
-            Escríbenos y te decimos si lo tenemos.
+          <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-300 sm:text-base">
+            Escríbenos y te decimos si lo tenemos. Respondemos personalmente.
           </p>
         </div>
         <a
           href={whatsappLink("Hola, estoy buscando un producto: ")}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-12 shrink-0 items-center gap-2 rounded-lg bg-green-600 px-6 text-base font-semibold text-white transition hover:bg-green-700 focus-visible:outline-2 focus-visible:outline-offset-2"
+          className={`${button("whatsapp", "lg")} shrink-0 focus-visible:outline-white`}
         >
           <WhatsAppIcon />
           Preguntar por WhatsApp

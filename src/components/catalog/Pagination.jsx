@@ -2,13 +2,16 @@ import { getPageItems } from "../../catalog/catalog";
 import { ChevronLeftIcon, ChevronRightIcon } from "../ui/icons";
 
 const stepClass =
-  "inline-flex h-9 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-sm sm:h-10 sm:px-3 font-medium text-slate-800 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-40";
+  "inline-flex h-9 items-center gap-1 rounded-md border border-ink-300 bg-white px-2.5 text-sm sm:h-10 sm:px-3.5 font-medium text-ink-950 transition hover:border-ink-900 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-35";
 
 export default function Pagination({ page, totalPages, onPageChange }) {
   if (totalPages <= 1) return null;
 
   return (
-    <nav aria-label="Paginación" className="mt-10 flex flex-col items-center gap-3">
+    <nav
+      aria-label="Paginación"
+      className="mt-12 flex flex-col items-center gap-3 border-t border-ink-200 pt-8"
+    >
       <div className="flex items-center justify-center gap-1.5 sm:gap-2">
         <button
           type="button"
@@ -27,7 +30,7 @@ export default function Pagination({ page, totalPages, onPageChange }) {
               <li
                 key={`gap-${i}`}
                 aria-hidden="true"
-                className="flex w-5 items-center justify-center text-sm text-slate-400"
+                className="flex w-5 items-center justify-center text-sm text-ink-400"
               >
                 …
               </li>
@@ -38,10 +41,10 @@ export default function Pagination({ page, totalPages, onPageChange }) {
                   onClick={() => onPageChange(item)}
                   aria-current={item === page ? "page" : undefined}
                   aria-label={`Página ${item}`}
-                  className={`flex size-9 items-center justify-center rounded-lg text-sm font-medium tabular-nums transition focus-visible:outline-2 focus-visible:outline-offset-2 sm:size-10 ${
+                  className={`flex size-9 items-center justify-center rounded-md text-sm font-medium tabular-nums transition focus-visible:outline-2 focus-visible:outline-offset-2 sm:size-10 ${
                     item === page
-                      ? "bg-slate-900 text-white"
-                      : "text-slate-700 hover:bg-slate-200/70"
+                      ? "bg-ink-950 font-semibold text-white"
+                      : "text-ink-700 hover:bg-ink-100"
                   }`}
                 >
                   {item}
@@ -62,7 +65,7 @@ export default function Pagination({ page, totalPages, onPageChange }) {
           <ChevronRightIcon className="size-4" />
         </button>
       </div>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-ink-500">
         Página {page} de {totalPages}
       </p>
     </nav>

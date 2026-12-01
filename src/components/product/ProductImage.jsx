@@ -16,7 +16,7 @@ export default function ProductImage({
       <div
         role={alt ? "img" : undefined}
         aria-label={alt || undefined}
-        className="@container flex size-full flex-col items-center justify-center gap-1.5 rounded-lg bg-slate-50 text-slate-400"
+        className="@container flex size-full flex-col items-center justify-center gap-1.5 rounded-lg bg-ink-50 text-ink-400"
       >
         <ImageIcon className="size-1/3 max-h-10 max-w-10 opacity-70" />
         <span className="hidden text-xs @[8rem]:inline">Imagen no disponible</span>

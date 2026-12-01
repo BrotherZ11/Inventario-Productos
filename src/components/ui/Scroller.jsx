@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeftIcon, ChevronRightIcon } from "./icons";
 
 const arrowClass =
-  "absolute top-1/2 z-20 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-md transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 md:inline-flex";
+  "absolute top-1/2 z-20 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full border border-ink-200 bg-white text-ink-900 shadow-[0_2px_8px_rgb(16_15_14/0.08)] transition hover:border-ink-900 focus-visible:outline-2 focus-visible:outline-offset-2 md:inline-flex";
 
 /**
  * Fila con scroll horizontal: en móvil se desliza con el dedo; en escritorio
@@ -13,7 +13,7 @@ export default function Scroller({
   children,
   as: Tag = "div",
   className = "",
-  fade = "from-slate-50",
+  fade = "from-white",
   label,
   scrollerRef: externalRef,
   ...props

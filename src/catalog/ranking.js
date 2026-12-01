@@ -140,7 +140,10 @@ export function getTopProducts(
       .split(/\s+/)
       .slice(0, 6)
       .join(" ");
-    const brandName = p.brand?.name ?? normalizeText(p.title).split(" ")[0];
+    // Marca conocida, la detectada en el título (productBrand.js) o, si no
+    // hay, la primera palabra del título.
+    const brandName =
+      p.brand?.name ?? p.brandName ?? normalizeText(p.title).split(" ")[0];
     const brandKey = brandAcrossCategories ? brandName : `${p.category}|${brandName}`;
     const n = perCat.get(p.category) ?? 0;
     const b = perBrandCount.get(brandKey) ?? 0;
@@ -169,7 +172,7 @@ function interleaveCategories(products) {
     rankInCategory.set(p, n);
     counters.set(p.category, n + 1);
     // La segunda vez que sale una marca va detrás de las demás marcas.
-    const brandKey = p.brand?.name ?? `-${p.id}`;
+    const brandKey = p.brand?.name ?? p.brandName ?? `-${p.id}`;
     const seen = counters.get(brandKey) ?? 0;
     brandOccurrence.set(p, seen);
     counters.set(brandKey, seen + 1);

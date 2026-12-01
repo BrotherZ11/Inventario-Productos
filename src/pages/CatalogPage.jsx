@@ -19,6 +19,7 @@ import ProductGrid, { ProductGridSkeleton } from "../components/product/ProductG
 import AdSlot from "../components/ui/AdSlot";
 import Link from "../components/ui/Link";
 import { EmptyState, ErrorState } from "../components/ui/States";
+import { button } from "../components/ui/styles";
 import {
   ChevronRightIcon,
   HeartIcon,
@@ -122,11 +123,7 @@ export default function CatalogPage({
   let title;
   let subtitle = null;
   if (isSearch) {
-    title = (
-      <>
-        Resultados para <span className="text-brand-700">«{route.q}»</span>
-      </>
-    );
+    title = <>Resultados para «{route.q}»</>;
   } else if (category) {
     title = category;
   } else if (route.cat) {
@@ -211,20 +208,17 @@ export default function CatalogPage({
               href={whatsappLink(`Hola, ¿tenéis "${route.q}"?`)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-green-600 px-5 text-sm font-semibold text-white transition hover:bg-green-700 focus-visible:outline-2 focus-visible:outline-offset-2"
+              className={button("whatsapp", "md")}
             >
               <WhatsAppIcon className="size-4" />
               Preguntar si lo tenemos
             </a>
-            <Link
-              to={{ view: "top" }}
-              className="inline-flex h-10 items-center rounded-lg border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2"
-            >
+            <Link to={{ view: "top" }} className={button("secondary", "md")}>
               Ver Productos Top
             </Link>
           </div>
           <div className="mt-8 w-full max-w-xl">
-            <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+            <p className="text-xs font-semibold tracking-wide text-ink-500 uppercase">
               O explora una categoría
             </p>
             <ul className="mt-3 flex flex-wrap justify-center gap-2">
@@ -232,7 +226,7 @@ export default function CatalogPage({
                 <li key={c.name}>
                   <Link
                     to={{ cat: c.name }}
-                    className="inline-flex h-9 items-center rounded-full border border-slate-200 bg-white px-3.5 text-sm text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2"
+                    className="inline-flex h-9 items-center rounded-md border border-ink-200 bg-white px-3.5 text-sm text-ink-800 transition hover:border-ink-900 focus-visible:outline-2"
                   >
                     {c.name}
                   </Link>
@@ -275,13 +269,13 @@ export default function CatalogPage({
     : (category ?? route.cat ?? brandPage ?? VIEWS[view].label);
 
   return (
-    <section aria-labelledby="results-heading" className="pt-2">
+    <section aria-labelledby="results-heading">
       <nav aria-label="Ruta de navegación" className="mb-2">
-        <ol className="flex items-center gap-1 text-sm text-slate-500">
+        <ol className="flex items-center gap-1.5 text-[0.8125rem] text-ink-500">
           <li>
             <Link
               to={{}}
-              className="rounded hover:text-slate-900 hover:underline focus-visible:outline-2"
+              className="rounded hover:text-ink-900 hover:underline focus-visible:outline-2"
             >
               Inicio
             </Link>
@@ -294,7 +288,7 @@ export default function CatalogPage({
               <li>
                 <Link
                   to={{ view: "all" }}
-                  className="rounded hover:text-slate-900 hover:underline focus-visible:outline-2"
+                  className="rounded hover:text-ink-900 hover:underline focus-visible:outline-2"
                 >
                   Todo el catálogo
                 </Link>
@@ -304,20 +298,20 @@ export default function CatalogPage({
           <li aria-hidden="true">
             <ChevronRightIcon className="size-3.5" />
           </li>
-          <li aria-current="page" className="truncate text-slate-700">
+          <li aria-current="page" className="truncate text-ink-700">
             {breadcrumb}
           </li>
         </ol>
       </nav>
 
-      <div className="mb-5 flex flex-col gap-1">
+      <div className="mb-6 flex flex-col gap-1.5 border-b border-ink-200 pb-6 sm:mb-8">
         <h1
           id="results-heading"
-          className="text-2xl font-bold tracking-tight text-balance text-slate-900 sm:text-3xl"
+          className="text-[1.75rem] leading-tight font-semibold tracking-tight text-balance text-ink-950 sm:text-4xl"
         >
           {title}
         </h1>
-        <p className="text-sm text-slate-600" aria-live="polite">
+        <p className="text-sm text-ink-600" aria-live="polite">
           {ready && count}
           {subtitle && ready && " · "}
           {subtitle}
@@ -325,7 +319,7 @@ export default function CatalogPage({
       </div>
 
       {listing.correctedQuery && (
-        <p className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p className="mb-6 rounded-md border-l-2 border-brand-600 bg-ink-50 px-4 py-3 text-sm text-ink-800">
           No hay resultados exactos para «{route.q}». Mostrando resultados para{" "}
           <Link
             to={{ q: listing.correctedQuery }}
@@ -338,7 +332,7 @@ export default function CatalogPage({
       )}
 
       {listing.partial && (
-        <p className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p className="mb-6 rounded-md border-l-2 border-brand-600 bg-ink-50 px-4 py-3 text-sm text-ink-800">
           Ningún producto contiene todas las palabras de «{route.q}». Te mostramos los que
           más se parecen.
         </p>
@@ -350,7 +344,7 @@ export default function CatalogPage({
         <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8">
           <aside
             aria-label="Filtros"
-            className="no-scrollbar hidden max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white p-4 lg:sticky lg:top-24 lg:block"
+            className="no-scrollbar hidden max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain pr-1 lg:sticky lg:top-24 lg:block"
           >
             <FilterPanel
               facets={listing.facets}
@@ -368,12 +362,12 @@ export default function CatalogPage({
                 type="button"
                 onClick={() => setFiltersOpen(true)}
                 aria-haspopup="dialog"
-                className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 lg:hidden"
+                className={`${button("secondary", "md")} lg:hidden`}
               >
                 <SlidersIcon className="size-4" />
                 Filtros
                 {active.length > 0 && (
-                  <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-slate-900 px-1.5 text-xs leading-5 font-bold text-white tabular-nums">
+                  <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-ink-900 px-1.5 text-xs leading-5 font-semibold text-white tabular-nums">
                     {active.length}
                   </span>
                 )}

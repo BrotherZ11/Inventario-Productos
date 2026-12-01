@@ -27,8 +27,8 @@ export default function CategorySheet({ categories, total, active, onClose }) {
   }, []);
 
   const row = (isActive) =>
-    `flex items-center gap-3 rounded-lg px-3 py-3 text-[0.9375rem] transition focus-visible:outline-2 focus-visible:-outline-offset-2 ${
-      isActive ? "bg-slate-900 text-white" : "text-slate-800 hover:bg-slate-100"
+    `flex items-center gap-3 rounded-md px-3 py-3 text-[0.9375rem] transition focus-visible:outline-2 focus-visible:-outline-offset-2 ${
+      isActive ? "bg-ink-100 font-semibold text-ink-950" : "text-ink-800 hover:bg-ink-50"
     }`;
 
   return (
@@ -42,17 +42,17 @@ export default function CategorySheet({ categories, total, active, onClose }) {
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="m-auto w-full max-w-lg overflow-hidden rounded-2xl bg-white p-0 text-slate-800 shadow-2xl backdrop:bg-slate-900/50 open:flex open:animate-slide-up open:flex-col max-sm:mb-0 max-sm:max-h-[85dvh] max-sm:max-w-none max-sm:rounded-b-none sm:max-h-[80dvh]"
+      className="m-auto w-full max-w-lg overflow-hidden rounded-xl bg-white p-0 text-ink-800 shadow-2xl backdrop:bg-ink-950/50 open:flex open:animate-slide-up open:flex-col max-sm:mb-0 max-sm:max-h-[85dvh] max-sm:max-w-none max-sm:rounded-b-none sm:max-h-[80dvh]"
     >
-      <header className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
-        <h2 id="category-sheet-title" className="text-base font-semibold text-slate-900">
+      <header className="flex items-center justify-between border-b border-ink-100 px-5 py-3.5">
+        <h2 id="category-sheet-title" className="text-base font-semibold text-ink-900">
           Categorías
         </h2>
         <button
           type="button"
           onClick={onClose}
           aria-label="Cerrar"
-          className="inline-flex size-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200 focus-visible:outline-2"
+          className="inline-flex size-9 items-center justify-center rounded-full bg-ink-100 text-ink-600 transition hover:bg-ink-200 focus-visible:outline-2"
         >
           <CloseIcon className="size-5" />
         </button>
@@ -73,9 +73,7 @@ export default function CategorySheet({ categories, total, active, onClose }) {
           ].map(({ key, label, to, icon: Icon, count }) => (
             <li key={key}>
               <Link to={to} onClick={onClose} className={row(active === key)}>
-                <Icon
-                  className={`size-5 ${active === key ? "text-brand-300" : "text-brand-600"}`}
-                />
+                <Icon className="size-5" strokeWidth={1.75} />
                 <span className="flex-1 font-medium">{label}</span>
                 {count != null && (
                   <span className="text-sm tabular-nums opacity-70">{count}</span>
@@ -85,7 +83,7 @@ export default function CategorySheet({ categories, total, active, onClose }) {
             </li>
           ))}
         </ul>
-        <hr className="mx-3 my-2 border-slate-100" />
+        <hr className="mx-3 my-2 border-ink-100" />
         <ul className="grid gap-0.5">
           {categories.map((c) => (
             <li key={c.name}>

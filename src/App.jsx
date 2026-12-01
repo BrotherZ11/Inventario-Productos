@@ -1,18 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { RAIL_SIZE, STORE_NAME } from "./config";
 import {
-  TOP_LIST_SIZE,
-  filterByPrice,
   findCategory,
   findProduct,
   getCategories,
-  getLatest,
   getRelatedProducts,
-  getStoreStats,
-  sortByAppeal,
 } from "./catalog/catalog";
+import { getHomeSections } from "./catalog/homeSections";
 import { getBrands } from "./catalog/productBrand";
-import { getTopProducts } from "./catalog/ranking";
 import { normalizeText, slugify } from "./lib/format";
 import { buildUrl, makeRoute, productPath, siteOrigin } from "./lib/route";
 import { getPageMeta } from "./seo/meta";
@@ -69,44 +64,10 @@ export default function App() {
   }, [products, storedFavorites]);
 
   // Selecciones de la portada (se calculan una vez por carga del catálogo).
-  const home = useMemo(() => {
-    const topList = getTopProducts(products, TOP_LIST_SIZE, {
-      perCategory: 6,
-      perBrand: 2,
-    });
-    const top = getTopProducts(topList, RAIL_SIZE, {
-      perCategory: 2,
-      brandAcrossCategories: true,
-    });
-    const inTopRail = new Set(top.map((p) => p.id));
-    const withImage = (list) => list.filter((p) => p.image && p.price != null);
-    const tiles = categories.map((c) => ({
-      ...c,
-      image: sortByAppeal(products.filter((p) => p.category === c.name && p.image))[0]
-        ?.image,
-    }));
-
-    return {
-      topIds: new Set(topList.map((p) => p.id)),
-      sections: {
-        stats: getStoreStats(products),
-        top,
-        // Escaparate del hero: cuatro productos destacados de categorías distintas.
-        showcase: getTopProducts(
-          topList.filter((p) => !inTopRail.has(p.id)),
-          4,
-          { perCategory: 1 },
-        ),
-        latest: withImage(getLatest(products, RAIL_SIZE * 2)).slice(0, RAIL_SIZE),
-        budget: withImage(sortByAppeal(filterByPrice(products, "0-20"))).slice(
-          0,
-          RAIL_SIZE,
-        ),
-        tiles,
-        brands: getFeaturedBrands(products, brands),
-      },
-    };
-  }, [products, categories, brands]);
+  const home = useMemo(
+    () => getHomeSections(products, categories, brands, RAIL_SIZE),
+    [products, categories, brands],
+  );
 
   const selectedProduct = findProduct(products, route.product);
   const missingProduct =
@@ -202,7 +163,7 @@ export default function App() {
       <div className="flex min-h-dvh flex-col pb-tabbar md:pb-0">
         <a
           href="#contenido"
-          className="sr-only z-50 rounded-lg bg-white px-4 py-2 font-semibold focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+          className="sr-only z-50 rounded-md bg-white px-4 py-2 font-semibold focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
         >
           Saltar al contenido
         </a>
@@ -230,17 +191,16 @@ export default function App() {
             />
           }
         />
+        <CategoryNav categories={categories} active={navActive} />
 
         <main
           id="contenido"
-          className="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8"
+          className="mx-auto w-full max-w-7xl flex-1 px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8"
         >
-          <CategoryNav categories={categories} active={navActive} />
-
           {missingProduct && (
             <div
               role="status"
-              className="mb-4 flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+              className="mb-4 flex items-start gap-3 rounded-md border border-ink-200 bg-ink-50 px-4 py-3 text-sm text-ink-800"
             >
               <AlertIcon className="mt-0.5 size-4 shrink-0" />
               <p className="flex-1">
@@ -256,7 +216,7 @@ export default function App() {
                   )
                 }
                 aria-label="Cerrar aviso"
-                className="-m-1 inline-flex size-7 items-center justify-center rounded hover:bg-amber-100"
+                className="-m-1 inline-flex size-7 items-center justify-center rounded hover:bg-ink-200"
               >
                 <CloseIcon className="size-4" />
               </button>
@@ -304,26 +264,4 @@ export default function App() {
       )}
     </NavigationContext.Provider>
   );
-}
-
-/**
- * Marcas para la portada: primero las que conoce todo el mundo (LEGO, Bosch…,
- * ver brands.js), después las reconocidas en su sector y luego las que tienen
- * más productos (al menos 3).
- */
-function getFeaturedBrands(products, brands, count = 20) {
-  const tier = new Map();
-  for (const p of products) {
-    // Solo si la marca conocida es la del propio producto (no «Kit de BIC
-    // con licencia del FC Barcelona»).
-    if (!p.brand || p.brandSlug !== slugify(p.brand.name)) continue;
-    const t = p.brand.mega ? 0 : p.brand.tier;
-    tier.set(p.brandSlug, Math.min(tier.get(p.brandSlug) ?? 3, t));
-  }
-  return brands
-    .map((b, i) => ({ ...b, rank: (tier.get(b.slug) ?? 3) * 10_000 + i }))
-    .filter((b) => tier.has(b.slug) || b.count >= 3)
-    .sort((a, b) => a.rank - b.rank)
-    .slice(0, count)
-    .map(({ slug, name, count: n }) => ({ slug, name, count: n }));
 }

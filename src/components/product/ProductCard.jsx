@@ -3,8 +3,11 @@ import Price from "./Price";
 import ProductImage from "./ProductImage";
 
 /**
- * Tarjeta de producto. Toda la tarjeta abre la ficha (el botón del título se
+ * Tarjeta de producto. Toda la tarjeta abre la ficha (el enlace del título se
  * estira con un pseudo-elemento); el corazón queda por encima.
+ *
+ * Las fotos de Amazon tienen fondo blanco: con `mix-blend-multiply` sobre el
+ * panel gris claro, el blanco se funde y todas las fotos quedan uniformes.
  */
 export default function ProductCard({
   product,
@@ -30,22 +33,21 @@ export default function ProductCard({
   const Heading = `h${headingLevel}`;
 
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition duration-200 hover:border-slate-300 hover:shadow-lg hover:shadow-slate-900/5 has-[.card-link:focus-visible]:ring-2 has-[.card-link:focus-visible]:ring-brand-600 has-[.card-link:focus-visible]:ring-offset-2">
-      {/* Fotos de producto sobre fondo blanco: se muestran completas, sin recortar. */}
-      <div className="relative aspect-square overflow-hidden bg-white p-3 sm:p-5">
+    <article className="group relative flex h-full flex-col rounded-lg has-[.card-link:focus-visible]:outline-2 has-[.card-link:focus-visible]:outline-offset-4 has-[.card-link:focus-visible]:outline-ink-900">
+      <div className="relative aspect-square overflow-hidden rounded-lg bg-ink-100">
         <ProductImage
           src={image}
           alt=""
-          className="size-full object-contain transition duration-300 group-hover:scale-[1.04]"
+          className="size-full object-contain p-[9%] mix-blend-multiply transition duration-500 ease-out group-hover:scale-[1.05]"
         />
-        <div className="pointer-events-none absolute top-2 left-2 flex flex-col items-start gap-1 sm:top-3 sm:left-3">
+        <div className="pointer-events-none absolute top-2 left-2 flex flex-col items-start gap-1 sm:top-2.5 sm:left-2.5">
           {discount !== null && (
-            <span className="rounded-md bg-red-600 px-1.5 py-0.5 text-xs font-bold text-white tabular-nums sm:px-2">
-              -{discount} %
+            <span className="rounded-sm bg-brand-600 px-1.5 py-0.5 text-xs font-semibold text-white tabular-nums">
+              −{discount} %
             </span>
           )}
           {isTop && (
-            <span className="rounded-md bg-slate-900 px-1.5 py-0.5 text-[0.6875rem] font-semibold tracking-wide text-white uppercase sm:px-2">
+            <span className="rounded-sm bg-white px-1.5 py-0.5 text-[0.625rem] font-semibold tracking-[0.12em] text-ink-900 uppercase">
               Top
             </span>
           )}
@@ -56,18 +58,18 @@ export default function ProductCard({
         title={shortTitle}
         isFavorite={isFavorite}
         onToggle={onToggleFavorite}
-        className="absolute top-2 right-2 z-10 sm:top-3 sm:right-3"
+        className="absolute top-2 right-2 z-10 sm:top-2.5 sm:right-2.5"
       />
 
-      <div className="flex flex-1 flex-col gap-2 border-t border-slate-100 p-3 sm:p-4">
+      <div className="flex flex-1 flex-col px-0.5 pt-3">
         {/* Siempre ocupa su línea para que los títulos queden alineados. */}
-        <p className="truncate text-[0.6875rem] font-medium tracking-wide text-slate-500 uppercase sm:text-xs">
-          {brandName && <span className="font-bold text-slate-800">{brandName}</span>}
-          {brandName && showCategory && " · "}
+        <p className="truncate text-[0.6875rem] font-medium tracking-[0.08em] text-ink-500 uppercase">
+          {brandName && <span className="font-semibold text-ink-900">{brandName}</span>}
+          {brandName && showCategory && <span aria-hidden="true"> · </span>}
           {showCategory && category}
-          {!brandName && !showCategory && "\u00a0"}
+          {!brandName && !showCategory && " "}
         </p>
-        <Heading className="min-h-[2.5em] text-sm leading-snug font-medium text-slate-900 sm:text-[0.9375rem]">
+        <Heading className="mt-1 min-h-[2.5em] text-sm leading-snug text-ink-800 sm:text-[0.9375rem]">
           {/* Enlace real a la ficha (los buscadores lo siguen); el clic normal
               la abre encima de la página sin recargar. */}
           <a
@@ -79,15 +81,15 @@ export default function ProductCard({
               onOpen();
             }}
             title={title}
-            className="card-link text-left group-hover:text-brand-700 after:absolute after:inset-0 after:content-[''] focus:outline-none"
+            className="card-link decoration-ink-400 underline-offset-2 group-hover:underline after:absolute after:inset-0 after:content-[''] focus:outline-none"
           >
             <span className="line-clamp-2">{shortTitle}</span>
           </a>
         </Heading>
-        <div className="mt-auto pt-1">
+        <div className="mt-auto pt-2">
           <Price price={price} originalPrice={originalPrice} />
           {stock > 1 && (
-            <p className="mt-1 text-xs font-medium text-emerald-700">{stock} unidades</p>
+            <p className="mt-0.5 text-xs text-ink-500">{stock} unidades disponibles</p>
           )}
         </div>
       </div>

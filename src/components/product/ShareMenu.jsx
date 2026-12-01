@@ -17,7 +17,7 @@ async function copyToClipboard(text) {
 }
 
 const itemClass =
-  "flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-slate-700 transition hover:bg-slate-50 focus-visible:bg-slate-100 focus-visible:outline-none";
+  "flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-ink-700 transition hover:bg-ink-50 focus-visible:bg-ink-100 focus-visible:outline-none";
 
 /**
  * Botón "Compartir": usa la hoja nativa del sistema si existe (móvil) y,
@@ -102,7 +102,7 @@ export default function ShareMenu({ title, url }) {
         onClick={handleShare}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="inline-flex h-9 items-center gap-2 rounded-md border border-ink-300 bg-white px-3.5 text-sm font-medium text-ink-900 transition hover:border-ink-900 focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         {copied ? (
           <CheckIcon className="size-4 text-emerald-600" />
@@ -116,7 +116,7 @@ export default function ShareMenu({ title, url }) {
         <div
           role="menu"
           aria-label="Opciones para compartir"
-          className="absolute bottom-full left-0 z-20 mb-2 w-56 animate-fade-in overflow-hidden rounded-xl border border-slate-100 bg-white py-1 shadow-xl sm:top-full sm:bottom-auto sm:mt-2 sm:mb-0"
+          className="absolute bottom-full left-0 z-20 mb-2 w-56 animate-fade-in overflow-hidden rounded-lg border border-ink-200 bg-white py-1 shadow-[0_16px_40px_-12px_rgb(16_15_14/0.25)] sm:top-full sm:bottom-auto sm:mt-2 sm:mb-0"
         >
           {targets.map((t) => (
             <button
@@ -129,7 +129,7 @@ export default function ShareMenu({ title, url }) {
               {t.label}
             </button>
           ))}
-          <div className="my-1 h-px bg-slate-100" />
+          <div className="my-1 h-px bg-ink-100" />
           <button
             type="button"
             role="menuitem"

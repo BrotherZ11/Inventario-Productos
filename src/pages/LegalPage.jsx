@@ -230,7 +230,7 @@ function Cookies() {
                 window.googlefc.showRevocationMessage?.(),
               );
             }}
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700"
+            className="rounded-lg bg-ink-900 px-4 py-2 text-sm font-semibold text-white hover:bg-ink-700"
           >
             Cambiar mis preferencias de cookies
           </button>
@@ -304,33 +304,36 @@ export default function LegalPage({ page }) {
   return (
     <article className="mx-auto max-w-3xl pt-2 pb-8">
       <nav aria-label="Ruta de navegación" className="mb-2">
-        <ol className="flex items-center gap-1 text-sm text-slate-500">
+        <ol className="flex items-center gap-1 text-sm text-ink-500">
           <li>
-            <Link to={{}} className="rounded hover:text-slate-900 hover:underline">
+            <Link to={{}} className="rounded hover:text-ink-900 hover:underline">
               Inicio
             </Link>
           </li>
           <li aria-hidden="true">
             <ChevronRightIcon className="size-3.5" />
           </li>
-          <li aria-current="page" className="text-slate-700">
+          <li aria-current="page" className="text-ink-700">
             {LEGAL_PAGES[page]}
           </li>
         </ol>
       </nav>
-      <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+      <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight text-ink-950 sm:text-4xl">
         {LEGAL_PAGES[page]}
       </h1>
-      <p className="mt-1 text-sm text-slate-500">Última actualización: {UPDATED}</p>
-      <div className="legal-content mt-6 rounded-2xl border border-slate-200 bg-white p-5 text-[0.9375rem] leading-relaxed text-slate-700 sm:p-8">
+      <p className="mt-1 text-sm text-ink-500">Última actualización: {UPDATED}</p>
+      <div className="legal-content mt-8 border-t border-ink-200 pt-8 text-[0.9375rem] leading-relaxed text-ink-700">
         <Content />
       </div>
-      <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+      <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-2 border-t border-ink-200 pt-6 text-sm">
         {Object.entries(LEGAL_PAGES)
           .filter(([key]) => key !== page)
           .map(([key, label]) => (
             <li key={key}>
-              <Link to={{ legal: key }} className="text-brand-700 hover:underline">
+              <Link
+                to={{ legal: key }}
+                className="font-medium text-ink-900 underline decoration-ink-300 underline-offset-4 hover:decoration-ink-900"
+              >
                 {label}
               </Link>
             </li>

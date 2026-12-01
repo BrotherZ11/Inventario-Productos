@@ -10,11 +10,11 @@ export default function FavoriteButton({ title, isFavorite, onToggle, className 
         isFavorite ? `Quitar ${title} de favoritos` : `Guardar ${title} en favoritos`
       }
       title={isFavorite ? "Quitar de favoritos" : "Guardar en favoritos"}
-      className={`inline-flex size-9 items-center justify-center rounded-full bg-white/95 ring-1 ring-slate-900/10 transition hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 ${
-        isFavorite ? "text-red-500" : "text-slate-500 hover:text-red-500"
+      className={`inline-flex size-9 items-center justify-center rounded-full bg-white shadow-[0_1px_3px_rgb(16_15_14/0.12)] transition hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 ${
+        isFavorite ? "text-brand-600" : "text-ink-700 hover:text-ink-950"
       } ${className}`}
     >
-      <HeartIcon filled={isFavorite} className="size-[1.15rem]" />
+      <HeartIcon filled={isFavorite} strokeWidth={1.75} className="size-[1.125rem]" />
     </button>
   );
 }

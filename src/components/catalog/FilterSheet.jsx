@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { pluralize } from "../../lib/format";
 import { CloseIcon } from "../ui/icons";
+import { button } from "../ui/styles";
 import FilterPanel from "./FilterPanel";
 
 /**
@@ -41,17 +42,17 @@ export default function FilterSheet({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="m-auto w-full max-w-lg overflow-hidden rounded-2xl bg-white p-0 text-slate-800 shadow-2xl backdrop:bg-slate-900/50 open:flex open:animate-slide-up open:flex-col max-sm:mb-0 max-sm:max-h-[88dvh] max-sm:max-w-none max-sm:rounded-b-none sm:max-h-[85dvh]"
+      className="m-auto w-full max-w-lg overflow-hidden rounded-xl bg-white p-0 text-ink-800 shadow-2xl backdrop:bg-ink-950/50 open:flex open:animate-slide-up open:flex-col max-sm:mb-0 max-sm:max-h-[88dvh] max-sm:max-w-none max-sm:rounded-b-none sm:max-h-[85dvh]"
     >
-      <header className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
-        <h2 id="filter-sheet-title" className="text-base font-semibold text-slate-900">
+      <header className="flex items-center justify-between border-b border-ink-100 px-5 py-3.5">
+        <h2 id="filter-sheet-title" className="text-base font-semibold text-ink-900">
           Filtros
         </h2>
         <button
           type="button"
           onClick={onClose}
           aria-label="Cerrar filtros"
-          className="inline-flex size-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200 focus-visible:outline-2"
+          className="inline-flex size-9 items-center justify-center rounded-full bg-ink-100 text-ink-600 transition hover:bg-ink-200 focus-visible:outline-2"
         >
           <CloseIcon className="size-5" />
         </button>
@@ -66,19 +67,19 @@ export default function FilterSheet({
         />
       </div>
 
-      <footer className="flex gap-3 border-t border-slate-100 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <footer className="flex gap-3 border-t border-ink-100 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <button
           type="button"
           onClick={onClear}
           disabled={activeCount === 0}
-          className="inline-flex h-12 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-40"
+          className={button("secondary", "lg")}
         >
           Borrar
         </button>
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex h-12 flex-1 items-center justify-center rounded-lg bg-slate-900 px-4 text-base font-semibold text-white transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2"
+          className={`${button("primary", "lg")} flex-1`}
         >
           {resultCount === 0
             ? "Sin resultados"

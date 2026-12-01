@@ -31,25 +31,25 @@ export default function UserMenu({ user, onLogout }) {
         aria-expanded={open}
         aria-controls={menuId}
         aria-label={`Cuenta de ${user.name}`}
-        className="inline-flex items-center gap-2 rounded-full p-1 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="inline-flex items-center gap-2 rounded-full p-1 transition hover:bg-ink-100 focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         {user.picture ? (
           <img
             src={user.picture}
             alt=""
             referrerPolicy="no-referrer"
-            className="size-8 rounded-full border border-slate-200 sm:size-9"
+            className="size-8 rounded-full border border-ink-200 sm:size-9"
           />
         ) : (
-          <span className="flex size-8 items-center justify-center rounded-full bg-slate-200 font-semibold text-slate-700 sm:size-9">
+          <span className="flex size-8 items-center justify-center rounded-full bg-ink-200 font-semibold text-ink-700 sm:size-9">
             {user.name?.[0] ?? "?"}
           </span>
         )}
-        <span className="hidden max-w-32 truncate text-sm font-medium text-slate-700 md:inline">
+        <span className="hidden max-w-32 truncate text-sm font-medium text-ink-700 md:inline">
           {user.name}
         </span>
         <ChevronDownIcon
-          className={`size-4 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`}
+          className={`size-4 text-ink-400 transition-transform ${open ? "rotate-180" : ""}`}
         />
       </button>
 
@@ -57,11 +57,11 @@ export default function UserMenu({ user, onLogout }) {
         <div
           id={menuId}
           role="menu"
-          className="absolute right-0 z-50 mt-2 w-56 animate-fade-in overflow-hidden rounded-xl border border-slate-100 bg-white py-1 shadow-xl"
+          className="absolute right-0 z-50 mt-2 w-56 animate-fade-in overflow-hidden rounded-lg border border-ink-200 bg-white py-1 shadow-[0_16px_40px_-12px_rgb(16_15_14/0.25)]"
         >
-          <div className="border-b border-slate-100 px-4 py-2.5">
-            <p className="truncate text-sm font-medium text-slate-900">{user.name}</p>
-            <p className="truncate text-xs text-slate-500">{user.email}</p>
+          <div className="border-b border-ink-100 px-4 py-2.5">
+            <p className="truncate text-sm font-medium text-ink-900">{user.name}</p>
+            <p className="truncate text-xs text-ink-500">{user.email}</p>
           </div>
           <button
             type="button"
@@ -70,7 +70,7 @@ export default function UserMenu({ user, onLogout }) {
               setOpen(false);
               onLogout();
             }}
-            className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm font-medium text-red-600 transition hover:bg-red-50 focus-visible:bg-red-50 focus-visible:outline-none"
+            className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm font-medium text-ink-800 transition hover:bg-ink-50 focus-visible:bg-ink-100 focus-visible:outline-none"
           >
             <LogOutIcon className="size-4" />
             Cerrar sesión

@@ -15,7 +15,7 @@ export default function FilterPanel({ facets, filters, brandNames, onChange }) {
   const { categories, brands, prices } = facets;
 
   return (
-    <div className="flex flex-col divide-y divide-slate-200">
+    <div className="flex flex-col divide-y divide-ink-200">
       {categories.length > 1 && (
         <FilterSection title="Categoría">
           <ul className="grid gap-0.5">
@@ -71,9 +71,11 @@ export default function FilterPanel({ facets, filters, brandNames, onChange }) {
 
 function FilterSection({ title, action, children }) {
   return (
-    <section className="py-4 first:pt-0 last:pb-0">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+    <section className="py-5 first:pt-0 last:pb-0">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h3 className="text-xs font-semibold tracking-[0.14em] text-ink-950 uppercase">
+          {title}
+        </h3>
         {action}
       </div>
       {children}
@@ -123,7 +125,7 @@ function BrandFilter({ brands, selected, brandNames, onChange }) {
           <button
             type="button"
             onClick={() => onChange([])}
-            className="rounded text-xs font-medium text-slate-500 underline-offset-2 hover:text-slate-900 hover:underline focus-visible:outline-2"
+            className="rounded text-xs font-medium text-ink-500 underline-offset-2 hover:text-ink-900 hover:underline focus-visible:outline-2"
           >
             Quitar ({selected.length})
           </button>
@@ -135,7 +137,7 @@ function BrandFilter({ brands, selected, brandNames, onChange }) {
           <label htmlFor={inputId} className="sr-only">
             Buscar marca
           </label>
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-slate-400" />
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-ink-400" />
           <input
             id={inputId}
             type="search"
@@ -143,14 +145,14 @@ function BrandFilter({ brands, selected, brandNames, onChange }) {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar marca"
             autoComplete="off"
-            className="h-9 w-full rounded-lg border border-slate-300 bg-white pr-8 pl-8 text-sm text-slate-900 placeholder:text-slate-500 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+            className="h-9 w-full rounded-md border border-transparent bg-ink-100 pr-8 pl-8 text-sm text-ink-950 placeholder:text-ink-500 focus:border-ink-900 focus:bg-white focus:outline-none [&::-webkit-search-cancel-button]:hidden"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery("")}
               aria-label="Borrar búsqueda de marca"
-              className="absolute top-1/2 right-1 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded text-slate-400 hover:text-slate-700"
+              className="absolute top-1/2 right-1 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded text-ink-400 hover:text-ink-700"
             >
               <CloseIcon className="size-3.5" />
             </button>
@@ -159,7 +161,7 @@ function BrandFilter({ brands, selected, brandNames, onChange }) {
       )}
 
       {visible.length === 0 ? (
-        <p className="px-1 py-2 text-sm text-slate-500">Ninguna marca coincide.</p>
+        <p className="px-1 py-2 text-sm text-ink-500">Ninguna marca coincide.</p>
       ) : (
         <ul
           className={`grid gap-0.5 ${expanded || q ? "max-h-72 overflow-y-auto overscroll-contain pr-1" : ""}`}
@@ -183,7 +185,7 @@ function BrandFilter({ brands, selected, brandNames, onChange }) {
           type="button"
           onClick={() => setExpanded((e) => !e)}
           aria-expanded={expanded}
-          className="mt-2 inline-flex items-center gap-1 rounded px-1 text-sm font-semibold text-brand-700 hover:text-brand-800 hover:underline focus-visible:outline-2"
+          className="mt-2 inline-flex items-center gap-1 rounded px-1 text-sm font-semibold text-ink-950 underline decoration-ink-300 underline-offset-4 hover:decoration-ink-900 focus-visible:outline-2"
         >
           {expanded ? "Ver menos" : `Ver todas (${formatNumber(all.length)})`}
           <ChevronDownIcon
@@ -200,8 +202,8 @@ function OptionRow({ type, label, count, checked, disabled = false, onToggle }) 
   const round = type === "radio" ? "rounded-full" : "rounded";
   return (
     <label
-      className={`flex min-h-9 cursor-pointer items-center gap-2.5 rounded-md px-1 py-1 text-sm transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600 ${
-        disabled ? "cursor-not-allowed opacity-45" : "hover:bg-slate-100"
+      className={`flex min-h-9 cursor-pointer items-center gap-2.5 rounded-md px-1 py-1 text-sm transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink-900 ${
+        disabled ? "cursor-not-allowed opacity-40" : "hover:bg-ink-50"
       }`}
     >
       <input
@@ -214,9 +216,7 @@ function OptionRow({ type, label, count, checked, disabled = false, onToggle }) 
       <span
         aria-hidden="true"
         className={`flex size-[1.125rem] shrink-0 items-center justify-center border transition ${round} ${
-          checked
-            ? "border-slate-900 bg-slate-900 text-white"
-            : "border-slate-300 bg-white"
+          checked ? "border-ink-950 bg-ink-950 text-white" : "border-ink-400 bg-white"
         }`}
       >
         {checked &&
@@ -227,11 +227,11 @@ function OptionRow({ type, label, count, checked, disabled = false, onToggle }) 
           ))}
       </span>
       <span
-        className={`min-w-0 flex-1 truncate ${checked ? "font-semibold text-slate-900" : "text-slate-700"}`}
+        className={`min-w-0 flex-1 truncate ${checked ? "font-semibold text-ink-950" : "text-ink-800"}`}
       >
         {label}
       </span>
-      <span className="shrink-0 text-xs text-slate-500 tabular-nums">
+      <span className="shrink-0 text-xs text-ink-500 tabular-nums">
         {formatNumber(count)}
       </span>
     </label>

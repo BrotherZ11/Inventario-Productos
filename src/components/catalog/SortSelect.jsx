@@ -7,7 +7,10 @@ export default function SortSelect({ value, onChange, relevanceLabel = "Recomend
 
   return (
     <div className="flex items-center gap-2">
-      <label htmlFor={id} className="text-sm whitespace-nowrap text-slate-600">
+      <label
+        htmlFor={id}
+        className="text-sm whitespace-nowrap text-ink-500 max-sm:sr-only"
+      >
         Ordenar
       </label>
       <div className="relative">
@@ -15,7 +18,7 @@ export default function SortSelect({ value, onChange, relevanceLabel = "Recomend
           id={id}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="h-10 appearance-none rounded-lg border border-slate-300 bg-white pr-9 pl-3 text-sm font-medium text-slate-800 transition hover:border-slate-400 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 focus:outline-none"
+          className="h-10 appearance-none rounded-md border border-ink-300 bg-white pr-9 pl-3 text-sm font-medium text-ink-950 transition hover:border-ink-900 focus:border-ink-900 focus:ring-1 focus:ring-ink-900 focus:outline-none"
         >
           {SORT_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
@@ -23,7 +26,7 @@ export default function SortSelect({ value, onChange, relevanceLabel = "Recomend
             </option>
           ))}
         </select>
-        <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-slate-500" />
+        <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-ink-500" />
       </div>
     </div>
   );

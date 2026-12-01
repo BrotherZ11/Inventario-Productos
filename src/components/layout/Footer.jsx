@@ -2,36 +2,38 @@ import { STORE_NAME, whatsappLink } from "../../config";
 import { LEGAL_PAGES } from "../../lib/route";
 import Link from "../ui/Link";
 import { WhatsAppIcon } from "../ui/icons";
+import { button } from "../ui/styles";
 
 export default function Footer({ categories }) {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="mt-16 border-t border-slate-200 bg-white">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.2fr_2fr] lg:px-8">
+    <footer className="mt-20 bg-ink-950 text-ink-300 sm:mt-24">
+      <div className="mx-auto grid max-w-7xl gap-12 px-4 py-14 sm:px-6 md:grid-cols-[1.1fr_2fr] lg:px-8 lg:py-16">
         <div className="max-w-sm">
           <div className="flex items-center gap-2.5">
-            <img src="/logo-productos.svg" alt="" className="size-10" />
-            <span className="text-lg font-extrabold tracking-tight text-slate-900">
+            {/* El logo es negro: se invierte para el fondo oscuro. */}
+            <img src="/logo-productos.svg" alt="" className="size-10 invert" />
+            <span className="text-lg font-semibold tracking-tight text-white">
               {STORE_NAME}
             </span>
           </div>
-          <p className="mt-4 text-sm leading-relaxed text-slate-600">
-            Productos con descuento sobre su precio original. Si tienes cualquier duda
-            sobre un artículo, escríbenos y te respondemos personalmente.
+          <p className="mt-5 text-sm leading-relaxed text-ink-400">
+            Productos de marca con descuento sobre su precio original. Si tienes cualquier
+            duda sobre un artículo, escríbenos y te respondemos personalmente.
           </p>
           <a
             href={whatsappLink("Hola, tengo una consulta sobre la tienda.")}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-5 inline-flex h-10 items-center gap-2 rounded-lg bg-green-600 px-4 text-sm font-semibold text-white transition hover:bg-green-700 focus-visible:outline-2 focus-visible:outline-offset-2"
+            className={`${button("whatsapp", "md")} mt-6 focus-visible:outline-white`}
           >
             <WhatsAppIcon className="size-4" />
             Contactar por WhatsApp
           </a>
         </div>
 
-        <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-10 sm:grid-cols-3">
           <FooterColumn title="Tienda">
             <FooterLink to={{ view: "top" }}>Productos Top</FooterLink>
             <FooterLink to={{ view: "new" }}>Novedades</FooterLink>
@@ -50,19 +52,19 @@ export default function Footer({ categories }) {
           </FooterColumn>
         </div>
       </div>
-      <div className="border-t border-slate-100">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 text-xs text-slate-500 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
+      <div className="border-t border-white/10">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 text-xs text-ink-500 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
           <p>
             © {year} {STORE_NAME}. Precios en euros. Las imágenes son orientativas. Las
             marcas pertenecen a sus respectivos propietarios.
           </p>
           <nav aria-label="Información legal">
-            <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
+            <ul className="flex flex-wrap gap-x-5 gap-y-1.5">
               {Object.entries(LEGAL_PAGES).map(([key, label]) => (
                 <li key={key}>
                   <Link
                     to={{ legal: key }}
-                    className="rounded hover:text-slate-900 hover:underline"
+                    className="rounded transition hover:text-white focus-visible:outline-2 focus-visible:outline-white"
                   >
                     {label}
                   </Link>
@@ -79,8 +81,10 @@ export default function Footer({ categories }) {
 function FooterColumn({ title, children, className = "" }) {
   return (
     <div className={className}>
-      <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
-      <div className="mt-4 flex flex-col gap-2.5">{children}</div>
+      <h2 className="text-xs font-semibold tracking-[0.14em] text-white uppercase">
+        {title}
+      </h2>
+      <div className="mt-5 flex flex-col gap-2.5">{children}</div>
     </div>
   );
 }
@@ -89,7 +93,7 @@ function FooterLink({ to, children }) {
   return (
     <Link
       to={to}
-      className="w-fit rounded text-sm text-slate-600 transition hover:text-slate-900 hover:underline focus-visible:outline-2"
+      className="w-fit rounded text-sm text-ink-400 transition hover:text-white focus-visible:outline-2 focus-visible:outline-white"
     >
       {children}
     </Link>

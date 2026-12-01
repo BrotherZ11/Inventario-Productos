@@ -1,11 +1,11 @@
 import { productPath } from "../../lib/route";
 import ProductCard from "./ProductCard";
 
-const GRID =
-  "grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5";
+// Tarjetas sin borde: más aire vertical que horizontal para separar filas.
+const GAPS = "gap-x-3 gap-y-7 sm:gap-x-5 sm:gap-y-10";
+const GRID = `grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 ${GAPS}`;
 // Con la columna de filtros al lado queda menos ancho para las tarjetas.
-const GRID_WITH_SIDEBAR =
-  "grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4";
+const GRID_WITH_SIDEBAR = `grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 ${GAPS}`;
 
 /**
  * Rejilla de productos. `productProps` agrupa lo que necesitan todas las
@@ -51,13 +51,13 @@ export function ConnectedCard({ product, productProps, headingLevel }) {
 
 function SkeletonCard() {
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-      <div className="aspect-square animate-pulse bg-slate-100" />
-      <div className="space-y-2.5 border-t border-slate-100 p-3 sm:p-4">
-        <div className="h-2.5 w-1/3 animate-pulse rounded bg-slate-200" />
-        <div className="h-3.5 w-5/6 animate-pulse rounded bg-slate-200" />
-        <div className="h-3.5 w-2/3 animate-pulse rounded bg-slate-200" />
-        <div className="h-5 w-1/3 animate-pulse rounded bg-slate-200" />
+    <div>
+      <div className="aspect-square animate-pulse rounded-lg bg-ink-100" />
+      <div className="space-y-2.5 px-0.5 pt-3">
+        <div className="h-2.5 w-1/3 animate-pulse rounded bg-ink-100" />
+        <div className="h-3.5 w-5/6 animate-pulse rounded bg-ink-100" />
+        <div className="h-3.5 w-2/3 animate-pulse rounded bg-ink-100" />
+        <div className="h-5 w-1/3 animate-pulse rounded bg-ink-100" />
       </div>
     </div>
   );
@@ -78,7 +78,7 @@ export function ProductGridSkeleton({ count = 10 }) {
 export function RailSkeleton({ count = 6 }) {
   return (
     <ul
-      className="flex gap-3 overflow-hidden sm:gap-4"
+      className="flex gap-3 overflow-hidden sm:gap-5"
       aria-busy="true"
       aria-label="Cargando"
     >

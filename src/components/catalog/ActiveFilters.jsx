@@ -15,17 +15,17 @@ export default function ActiveFilters({ items, onClearAll }) {
           type="button"
           onClick={item.onRemove}
           aria-label={`Quitar filtro ${item.label}`}
-          className="inline-flex h-8 items-center gap-1.5 rounded-full bg-slate-900 pr-2 pl-3 text-sm font-medium text-white transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ink-900 bg-white pr-2 pl-3 text-sm font-medium text-ink-950 transition hover:bg-ink-900 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           {item.label}
-          <CloseIcon className="size-3.5 opacity-80" />
+          <CloseIcon className="size-3.5" />
         </button>
       ))}
       {items.length > 1 && (
         <button
           type="button"
           onClick={onClearAll}
-          className="h-8 rounded px-1.5 text-sm font-medium text-slate-600 underline-offset-2 hover:text-slate-900 hover:underline focus-visible:outline-2"
+          className="h-8 rounded px-1.5 text-sm font-medium text-ink-600 underline decoration-ink-300 underline-offset-4 hover:text-ink-950 hover:decoration-ink-900 focus-visible:outline-2"
         >
           Borrar todo
         </button>

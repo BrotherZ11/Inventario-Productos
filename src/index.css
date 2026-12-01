@@ -3,18 +3,37 @@
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 
-  /* Color de marca: naranja "oferta". Se usa con moderación (acciones
-     principales, enlaces destacados); los descuentos van en rojo. */
-  --color-brand-50: #fff7ed;
-  --color-brand-100: #ffedd5;
-  --color-brand-200: #fed7aa;
-  --color-brand-300: #fdba74;
-  --color-brand-400: #fb923c;
-  --color-brand-500: #f97316;
-  --color-brand-600: #ea580c;
-  --color-brand-700: #c2410c;
-  --color-brand-800: #9a3412;
-  --color-brand-900: #7c2d12;
+  /* Paleta de la tienda (sobria):
+     - ink: neutros cálidos para texto, fondos y bordes. Las acciones
+       principales van en ink-900 (casi negro), como el logo.
+     - brand: bermellón, el ÚNICO color de acento. Se reserva para lo que
+       vende: descuentos, ahorro y algún detalle destacado.
+     - El verde solo aparece en el botón de WhatsApp (es reconocible). */
+  --color-ink-50: #faf9f7;
+  --color-ink-100: #f3f2ef;
+  --color-ink-200: #e7e5e0;
+  --color-ink-300: #d3d0c9;
+  --color-ink-400: #a9a59c;
+  --color-ink-500: #7c786f;
+  --color-ink-600: #5d5a53;
+  --color-ink-700: #45423d;
+  --color-ink-800: #2d2b28;
+  --color-ink-900: #1b1a18;
+  --color-ink-950: #100f0e;
+
+  --color-brand-50: #fdf3f1;
+  --color-brand-100: #fbe3de;
+  --color-brand-200: #f7c7bd;
+  --color-brand-300: #f0a08f;
+  --color-brand-400: #e7735b;
+  --color-brand-500: #da5034;
+  --color-brand-600: #c23b20;
+  --color-brand-700: #a12f19;
+  --color-brand-800: #852a18;
+  --color-brand-900: #6e2718;
+
+  --color-whatsapp: #1f9d55;
+  --color-whatsapp-dark: #18834a;
 
   --animate-fade-in: fade-in 0.2s ease-out both;
   --animate-slide-up: slide-up 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -37,12 +56,12 @@
   html {
     color-scheme: light;
     -webkit-tap-highlight-color: transparent;
-    scrollbar-color: var(--color-slate-300) transparent;
+    scrollbar-color: var(--color-ink-300) transparent;
     text-size-adjust: 100%;
   }
 
   body {
-    @apply bg-slate-50 text-slate-800 antialiased;
+    @apply bg-white text-ink-800 antialiased;
     font-feature-settings: "cv11", "ss01";
   }
 
@@ -51,17 +70,17 @@
   }
 
   :focus-visible {
-    outline-color: var(--color-brand-600);
+    outline-color: var(--color-ink-900);
   }
 }
 
 /* Texto largo de las páginas legales. */
 @layer components {
   .legal-content h2 {
-    @apply mt-8 mb-3 text-lg font-semibold text-slate-900 first:mt-0;
+    @apply mt-8 mb-3 text-lg font-semibold text-ink-900 first:mt-0;
   }
   .legal-content h3 {
-    @apply mt-5 mb-2 font-semibold text-slate-900;
+    @apply mt-5 mb-2 font-semibold text-ink-900;
   }
   .legal-content p,
   .legal-content ul {
@@ -71,7 +90,7 @@
     @apply list-disc space-y-2 pl-5;
   }
   .legal-content a {
-    @apply font-medium text-brand-700 underline underline-offset-2;
+    @apply font-medium text-ink-900 underline underline-offset-2;
   }
 }
 

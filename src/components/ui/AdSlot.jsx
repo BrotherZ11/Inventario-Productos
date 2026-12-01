@@ -35,10 +35,10 @@ export default function AdSlot({ className = "" }) {
 
   return (
     <aside aria-label="Publicidad" className={`my-10 ${className}`}>
-      <p className="mb-1 text-center text-[0.6875rem] tracking-wide text-slate-400 uppercase">
+      <p className="mb-1 text-center text-[0.6875rem] tracking-wide text-ink-400 uppercase">
         Publicidad
       </p>
-      <div className="flex min-h-[120px] items-center justify-center overflow-hidden rounded-xl bg-white">
+      <div className="flex min-h-[120px] items-center justify-center overflow-hidden rounded-lg bg-ink-50">
         <ins
           ref={insRef}
           className="adsbygoogle block w-full"

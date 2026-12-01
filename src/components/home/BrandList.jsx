@@ -1,42 +1,36 @@
 import Link from "../ui/Link";
-import { ArrowRightIcon } from "../ui/icons";
+import SectionHeading from "../ui/SectionHeading";
 
-/** «Compra por marca»: accesos directos a las marcas con más presencia. */
+/**
+ * «Compra por marca»: directorio de las marcas con más presencia, en una
+ * rejilla de celdas con el nombre de la marca como si fuera su logotipo.
+ */
 export default function BrandList({ brands }) {
   if (brands.length < 4) return null;
 
   return (
-    <section aria-labelledby="brands-title" className="mt-12 sm:mt-16">
-      <div className="mb-4 flex items-end justify-between gap-4 sm:mb-5">
-        <div>
-          <h2
-            id="brands-title"
-            className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl"
-          >
-            Compra por marca
-          </h2>
-          <p className="mt-1 text-sm text-slate-600">
-            Marcas conocidas y las que más productos tienen en la tienda
-          </p>
-        </div>
-        <Link
-          to={{ view: "all" }}
-          className="inline-flex shrink-0 items-center gap-1 rounded text-sm font-semibold text-brand-700 hover:text-brand-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
-        >
-          Todas
-          <ArrowRightIcon className="size-4" />
-        </Link>
-      </div>
-      <ul className="flex flex-wrap gap-2">
-        {brands.map((b) => (
-          <li key={b.slug}>
+    <section aria-labelledby="brands-title" className="mt-12 sm:mt-20">
+      <SectionHeading
+        id="brands-title"
+        title="Compra por marca"
+        subtitle="Marcas conocidas y las que más productos tienen en la tienda"
+        viewAllTo={{ view: "all" }}
+        viewAllLabel="Todas las marcas"
+      />
+      {/* Rejilla con bordes de 1 px compartidos entre celdas. */}
+      <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-ink-200 bg-ink-200 sm:grid-cols-4 lg:grid-cols-5">
+        {brands.map((b, i) => (
+          // En el móvil, solo las 12 primeras para no alargar la portada.
+          <li key={b.slug} className={`bg-white ${i >= 12 ? "hidden sm:block" : ""}`}>
             <Link
               to={{ view: "all", brands: [b.slug] }}
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 transition hover:border-slate-400 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="group flex h-full flex-col items-center justify-center px-3 py-5 text-center transition hover:bg-ink-50 focus-visible:outline-2 focus-visible:-outline-offset-2 sm:py-7"
             >
-              {b.name}
-              <span className="text-xs font-medium text-slate-500 tabular-nums">
-                {b.count}
+              <span className="max-w-full truncate text-[0.9375rem] font-semibold tracking-[0.06em] text-ink-900 uppercase sm:text-base">
+                {b.name}
+              </span>
+              <span className="mt-1 text-xs text-ink-500 tabular-nums">
+                {b.count === 1 ? "1 producto" : `${b.count} productos`}
               </span>
             </Link>
           </li>
