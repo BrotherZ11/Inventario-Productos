@@ -1,67 +1,37 @@
-import { useEffect, useState } from "react";
-import { fetchSheetAsObjects } from "../utils/sheets";
+import { useCallback, useEffect, useState } from "react";
 import { SHEET_ID, SHEET_NAME } from "../config";
-import { mapRowToProduct, detectedMapping } from "../utils/columnMapper";
+import { fetchSheetRows } from "../lib/googleSheets";
+import { rowsToProducts } from "../catalog/productMapper";
 
+/** Descarga y normaliza los productos disponibles de la hoja de cálculo. */
 export default function useProducts() {
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [fetchError, setFetchError] = useState(null);
-
-  const [user, setUser] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem("current_user") || "null");
-    } catch {
-      return null;
-    }
+  const [state, setState] = useState({
+    status: "loading",
+    products: [],
+    error: null,
   });
-
-  const [favorites, setFavorites] = useState(() => {
-    try {
-      const curr = JSON.parse(localStorage.getItem("current_user") || "null");
-      const key = curr ? `favorites_${curr.sub}` : "favorites_anon";
-      return JSON.parse(localStorage.getItem(key) || "[]");
-    } catch {
-      return [];
-    }
-  });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    setLoading(true);
-    fetchSheetAsObjects(SHEET_ID, SHEET_NAME)
+    const controller = new AbortController();
+
+    fetchSheetRows(SHEET_ID, SHEET_NAME, { signal: controller.signal })
       .then((rows) => {
-        const mapped = rows.map((r) => mapRowToProduct(r, detectedMapping));
-   const filtered = mapped.filter((p) => {
-          const value = String(p.available || "").trim().toLowerCase();
-          return value === "si"; // solo muestra los disponibles
-        });
-        setProducts(filtered);
-        setLoading(false);
+        setState({ status: "success", products: rowsToProducts(rows), error: null });
       })
-      .catch((err) => {
-        console.error(err);
-        setFetchError("Error al cargar la hoja. Revisa SHEET_ID y permisos.");
-        setLoading(false);
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        console.error("Error al cargar los productos:", error);
+        setState({ status: "error", products: [], error });
       });
+
+    return () => controller.abort();
+  }, [attempt]);
+
+  const reload = useCallback(() => {
+    setState((s) => ({ ...s, status: "loading", error: null }));
+    setAttempt((n) => n + 1);
   }, []);
 
-  useEffect(() => {
-    const key = user ? `favorites_${user.sub}` : "favorites_anon";
-    localStorage.setItem(key, JSON.stringify(favorites));
-  }, [favorites, user]);
-
-  useEffect(() => {
-    if (user) localStorage.setItem("current_user", JSON.stringify(user));
-    else localStorage.removeItem("current_user");
-  }, [user]);
-
-  return {
-    products,
-    loading,
-    favorites,
-    setFavorites,
-    user,
-    setUser,
-    fetchError,
-  };
+  return { ...state, reload };
 }

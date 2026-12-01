@@ -1,453 +1,231 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useRef, useState } from "react";
+import { NEW_ARRIVALS_COUNT, PRODUCTS_PER_PAGE } from "../config";
+import {
+  CATEGORY_ALL,
+  CATEGORY_NEW,
+  getCategories,
+  paginate,
+  selectVisibleProducts,
+} from "../catalog/catalog";
+import useAuth from "../hooks/useAuth";
+import useFavorites from "../hooks/useFavorites";
 import useProducts from "../hooks/useProducts";
-import Header from "../components/Header";
-import CategoryNav from "../components/CategoryNav";
-import ProductList from "../components/ProductList";
-import ProductDetail from "../components/ProductDetail";
-import { GOOGLE_CLIENT_ID } from "../config";
-import SortControls from "../components/SortControls";
-
-const PRODUCTS_PER_PAGE = 20;
-const NEW_ARRIVALS_COUNT = 20;
-
-function parseProductDate(p) {
-  if (!p || typeof p !== "object") return null;
-
-  // Priorizar la columna mapeada "date"
-  const candidates = [];
-
-  if (p.date !== undefined && p.date !== null && String(p.date).trim() !== "") {
-    candidates.push(p.date);
-  }
-
-  // también toleramos claves comunes por si acaso (por compatibilidad)
-  const extraKeys = [
-    "order date",
-    "order_date",
-    "fecha",
-    "date",
-    "created_at",
-    "created",
-    "added",
-  ];
-  for (const k of extraKeys) {
-    if (
-      k in p &&
-      p[k] !== undefined &&
-      p[k] !== null &&
-      String(p[k]).trim() !== ""
-    ) {
-      // evitar duplicados si "date" ya fue añadido
-      if (String(p[k]).trim() !== String(p.date).trim()) candidates.push(p[k]);
-    }
-  }
-
-  for (const raw of candidates) {
-    if (raw === undefined || raw === null) continue;
-    // número (epoch)
-    if (typeof raw === "number") {
-      const d = new Date(raw);
-      if (!Number.isNaN(d.getTime())) return d;
-      continue;
-    }
-
-    const s = String(raw).trim();
-    if (!s) continue;
-
-    // 1) dd/mm/yyyy o d/m/yy  -> convertir a yyyy-mm-dd
-    const dm = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
-    if (dm) {
-      let day = dm[1].padStart(2, "0");
-      let month = dm[2].padStart(2, "0");
-      let year = dm[3];
-      if (year.length === 2) year = "20" + year;
-      const iso = `${year}-${month}-${day}`; // yyyy-mm-dd
-      const d = new Date(iso);
-      if (!Number.isNaN(d.getTime())) return d;
-    }
-
-    // 2) intentar parse directo (ISO u otros)
-    const tryDirect = new Date(s);
-    if (!Number.isNaN(tryDirect.getTime())) return tryDirect;
-
-    // 3) fallback: normalizar separadores y reintentar
-    const normalized = s
-      .replace(/\./g, "-")
-      .replace(/\s+/g, " ")
-      .replace(/,/g, "");
-    const tryNorm = new Date(normalized);
-    if (!Number.isNaN(tryNorm.getTime())) return tryNorm;
-  }
-
-  return null;
-}
+import useSelectedProduct from "../hooks/useSelectedProduct";
+import Header from "../components/layout/Header";
+import CategoryNav from "../components/catalog/CategoryNav";
+import Pagination from "../components/catalog/Pagination";
+import SortSelect from "../components/catalog/SortSelect";
+import ProductGrid, { ProductGridSkeleton } from "../components/product/ProductGrid";
+import ProductDetail from "../components/product/ProductDetail";
+import { EmptyState, ErrorState } from "../components/ui/States";
 
 export default function Home() {
-  const {
-    products,
-    loading,
-    error,
-    favorites,
-    setFavorites,
-    user,
-    setUser,
-    fetchError,
-  } = useProducts();
+  const { products, status, error, reload } = useProducts();
+  const { user, login, logout } = useAuth();
+  const { favoriteIds, toggleFavorite } = useFavorites(user);
+  const { selectedId, openProduct, closeProduct } = useSelectedProduct();
 
-  const [category, setCategory] = useState("Novedades🔥");
-  const [selected, setSelected] = useState(null);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [category, setCategory] = useState(CATEGORY_NEW);
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState("");
   const [showFavorites, setShowFavorites] = useState(false);
+  const [page, setPage] = useState(1);
 
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState([]);
+  // La búsqueda se filtra con prioridad baja para que escribir sea fluido.
+  const deferredQuery = useDeferredValue(query);
+  const resultsRef = useRef(null);
 
-  const [sortOption, setSortOption] = useState("");
+  const favoriteProducts = useMemo(
+    () => products.filter((p) => favoriteIds.has(p.id)),
+    [products, favoriteIds],
+  );
 
-  const categoriesFromProducts = useMemo(() => {
-    const base = showFavorites
-      ? products.filter((p) => favorites.includes(p.id))
-      : products;
-    const set = new Set();
-    base.forEach((p) => set.add(p.category || "Sin categoria"));
-    return Array.from(set).sort();
-  }, [products, favorites, showFavorites]);
+  const categories = useMemo(
+    () => getCategories(showFavorites ? favoriteProducts : products),
+    [showFavorites, favoriteProducts, products],
+  );
 
-  // categories para CategoryNav: "Novedades" al principio, luego "Todos", luego las categorías reales
-  const categories = useMemo(() => {
-    return ["Novedades🔥", "Todos", ...categoriesFromProducts];
-  }, [categoriesFromProducts]);
+  const visibleProducts = useMemo(
+    () =>
+      selectVisibleProducts({
+        products,
+        category,
+        query: deferredQuery,
+        sort,
+        favoriteIds: showFavorites ? favoriteIds : null,
+        latestCount: NEW_ARRIVALS_COUNT,
+      }),
+    [products, category, deferredQuery, sort, showFavorites, favoriteIds],
+  );
 
-  const shownByCategory = useMemo(() => {
-    const base = showFavorites
-      ? products.filter((p) => favorites.includes(p.id))
-      : products;
-    if (category === "Todos") return base;
-    // Si category es "Novedades" no usamos esta lista (se calcula aparte)
-    return base.filter((p) => (p.category || "Sin categoria") === category);
-  }, [products, favorites, category, showFavorites]);
+  const current = paginate(visibleProducts, page, PRODUCTS_PER_PAGE);
+  const selectedProduct = selectedId ? products.find((p) => p.id === selectedId) : null;
 
-  const latestProducts = useMemo(() => {
-    if (!products || products.length === 0) return [];
+  const isSearching = deferredQuery.trim() !== "";
+  const heading = isSearching
+    ? `Resultados para «${deferredQuery.trim()}»`
+    : category === CATEGORY_ALL
+      ? "Todos los productos"
+      : category;
 
-    // obtener sólo productos con fecha válida
-    const withDates = products
-      .map((p) => {
-        const d = parseProductDate(p);
-        return { product: p, date: d };
-      })
-      .filter((x) => x.date instanceof Date && !Number.isNaN(x.date.getTime()));
+  // ---- Acciones -------------------------------------------------------
 
-    // ordenar por fecha descendente
-    withDates.sort((a, b) => b.date - a.date);
+  function handleSearchChange(value) {
+    setQuery(value);
+    setPage(1);
+  }
 
-    // devolver solo los productos (sin duplicados) y limitar a N
-    const list = withDates.slice(0, NEW_ARRIVALS_COUNT).map((x) => x.product);
+  function handleCategorySelect(next) {
+    setCategory(next);
+    setQuery("");
+    setPage(1);
+  }
 
-    return list;
-  }, [products]);
+  function handleSortChange(next) {
+    setSort(next);
+    setPage(1);
+  }
 
-  // Combina categoría + búsqueda: si hay búsqueda activa, mostrar searchResults intersectados con category/favorites.
-  // Si category === "Novedades" usamos latestProducts como base.
-  const baseShown = useMemo(() => {
-    const hasSearch = searchResults && searchResults.length > 0;
-    const hasQuery = searchQuery && searchQuery.trim().length > 0;
+  function handleToggleFavorites() {
+    setShowFavorites((v) => !v);
+    setCategory(CATEGORY_ALL);
+    setQuery("");
+    setPage(1);
+  }
 
-    // Si hay búsqueda (query o resultados), ignoramos la categoría actual y buscamos en todo.
-    // El componente SearchBox ya nos devuelve los resultados filtrados globalmente en `searchResults`.
-    if (hasSearch || hasQuery) {
-       let results = searchResults || [];
-       if (showFavorites) {
-          results = results.filter(p => favorites.includes(p.id));
-       }
-       return results;
+  function handleGoHome() {
+    setShowFavorites(false);
+    setCategory(CATEGORY_NEW);
+    setQuery("");
+    setSort("");
+    setPage(1);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function handlePageChange(next) {
+    setPage(next);
+    resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    resultsRef.current?.focus({ preventScroll: true });
+  }
+
+  // ---- Render ---------------------------------------------------------
+
+  function renderResults() {
+    if (status === "loading") return <ProductGridSkeleton />;
+    if (status === "error") {
+      return <ErrorState message={error?.message} onRetry={reload} />;
     }
 
-    // SIN búsqueda: lógica normal de categorías / novedades
-    let base = category === "Novedades🔥" ? latestProducts : shownByCategory;
-    
-    if (showFavorites) {
-      base = base.filter((p) => favorites.includes(p.id));
-    }
-
-    return base;
-  }, [
-    searchResults,
-    searchQuery, // Agregamos searchQuery a dependencias
-    shownByCategory,
-    category,
-    showFavorites,
-    favorites,
-    latestProducts,
-  ]);
-
-  // ---------- APLICAR ORDEN ----------
-  const sortedShown = useMemo(() => {
-    if (!baseShown || baseShown.length === 0) return baseShown;
-
-    // copiar para no mutar
-    const list = [...baseShown];
-
-    // helpers para parse
-    const parsePrice = (val) => {
-      if (val === undefined || val === null) return NaN;
-      const s = String(val)
-        .replace(/\s/g, "")
-        .replace(",", ".")
-        .replace(/[^\d.-]/g, "");
-      const n = parseFloat(s);
-      return Number.isNaN(n) ? NaN : n;
-    };
-
-    const getDateFor = (p) => {
-      const d = parseProductDate ? parseProductDate(p) : null;
-      return d instanceof Date && !Number.isNaN(d.getTime()) ? d.getTime() : 0;
-    };
-
-    switch (sortOption) {
-      case "newest":
-        list.sort((a, b) => getDateFor(b) - getDateFor(a));
-        break;
-      case "oldest":
-        list.sort((a, b) => getDateFor(a) - getDateFor(b));
-        break;
-      case "price-desc":
-        list.sort((a, b) => {
-          const na = parsePrice(a.price);
-          const nb = parsePrice(b.price);
-          if (Number.isNaN(na) && Number.isNaN(nb)) return 0;
-          if (Number.isNaN(na)) return 1;
-          if (Number.isNaN(nb)) return -1;
-          return nb - na;
-        });
-        break;
-      case "price-asc":
-        list.sort((a, b) => {
-          const na = parsePrice(a.price);
-          const nb = parsePrice(b.price);
-          if (Number.isNaN(na) && Number.isNaN(nb)) return 0;
-          if (Number.isNaN(na)) return 1;
-          if (Number.isNaN(nb)) return -1;
-          return na - nb;
-        });
-        break;
-      default:
-        break;
-    }
-
-    return list;
-  }, [baseShown, sortOption]);
-
-  const toggleFavorite = (id) => {
-    setFavorites((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
-  };
-
-  const handleCategorySelect = (c) => {
-    setCategory(c);
-    setCurrentPage(1);
-    setSearchResults([]);
-    setSearchQuery("");
-  };
-
-  const handleShowFavorites = () => {
-    setShowFavorites((prev) => {
-      setSearchResults([]);
-      setSearchQuery("");
-      if (prev) {
-        setCategory("Todos");
-        setCurrentPage(1);
-        return false;
-      } else {
-        setCurrentPage(1);
-        return true;
-      }
-    });
-  };
-
-  const handleLogin = (userInfo) => {
-    setUser(userInfo);
-  };
-
-  const handleLogout = () => {
-    setUser(null);
-  };
-
-  // Abre producto desde la UI. Actualiza URL con ?shared=<id> (replaceState).
-  const openProduct = (p) => {
-    if (!p) return;
-    setSelected(p);
-
-    // calcular la página preferentemente respecto a la lista mostrada (sortedShown)
-    try {
-      // intenta encontrar en sortedShown (la lista filtrada/ordenada que se muestra)
-      const idxShown = sortedShown.findIndex(
-        (x) => String(x.id) === String(p.id)
-      );
-      if (idxShown >= 0) {
-        const page = Math.floor(idxShown / PRODUCTS_PER_PAGE) + 1;
-        setCurrentPage(page);
-      } else {
-        // fallback: buscar en la lista completa products
-        const idxAll = products.findIndex((x) => String(x.id) === String(p.id));
-        if (idxAll >= 0) {
-          const page = Math.floor(idxAll / PRODUCTS_PER_PAGE) + 1;
-          setCurrentPage(page);
-        }
-      }
-    } catch (err) {}
-
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.set("shared", String(p.id));
-      window.history.replaceState(
-        {},
-        document.title,
-        url.pathname + url.search + url.hash
-      );
-    } catch {}
-  };
-
-  // Cierra ficha y limpia shared param de la URL
-  const closeProduct = () => {
-    setSelected(null);
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.delete("shared");
-      if (url.hash && url.hash.startsWith("#product-")) url.hash = "";
-      window.history.replaceState(
-        {},
-        document.title,
-        url.pathname + url.search + url.hash
-      );
-    } catch {}
-  };
-
-  // Si la URL contiene ?shared=<id> o #product-<id>, abrir ese producto automáticamente
-  useEffect(() => {
-    if (!products || products.length === 0) return;
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const sharedId =
-        params.get("shared") ||
-        (window.location.hash && window.location.hash.startsWith("#product-")
-          ? window.location.hash.replace("#product-", "")
-          : null);
-
-      if (!sharedId) return;
-
-      const foundIndex = products.findIndex(
-        (p) => String(p.id) === String(sharedId)
-      );
-      if (foundIndex >= 0) {
-        const found = products[foundIndex];
-        // asegurar que el producto sea visible: llevar a la página correcta
-        const page = Math.floor(foundIndex / PRODUCTS_PER_PAGE) + 1;
-        setCurrentPage(page);
-        setSelected(found);
-
-        // limpiar la URL para evitar reapertura al recargar
-        const url = new URL(window.location.href);
-        url.searchParams.delete("shared");
-        if (url.hash && url.hash.startsWith("#product-")) url.hash = "";
-        window.history.replaceState(
-          {},
-          document.title,
-          url.pathname + url.search + url.hash
+    if (visibleProducts.length === 0) {
+      if (isSearching) {
+        return (
+          <EmptyState
+            title={`Sin resultados para «${deferredQuery.trim()}»`}
+            description="Prueba con otras palabras o revisa la ortografía."
+            action={{ label: "Limpiar búsqueda", onClick: () => handleSearchChange("") }}
+          />
         );
       }
-    } catch (err) {
-      console.error("Error procesando shared param:", err);
+      if (showFavorites && favoriteIds.size === 0) {
+        return (
+          <EmptyState
+            title="Aún no tienes favoritos"
+            description="Pulsa el corazón de cualquier producto para guardarlo aquí."
+            action={{ label: "Ver productos", onClick: handleToggleFavorites }}
+          />
+        );
+      }
+      return (
+        <EmptyState
+          title="No hay productos en esta categoría"
+          description="Prueba con otra categoría o quita los filtros."
+          action={
+            category !== CATEGORY_ALL
+              ? { label: "Ver todos", onClick: () => handleCategorySelect(CATEGORY_ALL) }
+              : undefined
+          }
+        />
+      );
     }
-  }, [products]);
 
-  // Ajustar currentPage cuando la lista mostrada cambie (evita páginas vacías)
-  useEffect(() => {
-    const totalPages = Math.max(
-      1,
-      Math.ceil((sortedShown?.length || 0) / PRODUCTS_PER_PAGE)
+    return (
+      <>
+        <ProductGrid
+          products={current.items}
+          favoriteIds={favoriteIds}
+          onOpen={openProduct}
+          onToggleFavorite={toggleFavorite}
+        />
+        <Pagination
+          page={current.page}
+          totalPages={current.totalPages}
+          onPageChange={handlePageChange}
+        />
+      </>
     );
-    setCurrentPage((cur) => {
-      if (!cur || cur < 1) return 1;
-      if (cur > totalPages) return totalPages;
-      return cur;
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sortedShown]);
-
-  // Si la búsqueda o filtros cambian, volver a la primera página
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, category, showFavorites, sortOption]);
+  }
 
   return (
-    <div className="min-h-screen bg-white text-gray-900">
+    <div className="min-h-dvh">
       <Header
+        searchQuery={query}
+        onSearchChange={handleSearchChange}
         showFavorites={showFavorites}
-        onToggleFavorites={handleShowFavorites}
+        favoritesCount={favoriteProducts.length}
+        onToggleFavorites={handleToggleFavorites}
         user={user}
-        onLogout={handleLogout}
-        onLogin={handleLogin}
-        clientId={GOOGLE_CLIENT_ID}
-        products={products}
-        onSearchResults={(results) => setSearchResults(results)}
-        searchQuery={searchQuery}
-        onSearchQueryChange={setSearchQuery}
+        onLogin={login}
+        onLogout={logout}
+        onGoHome={handleGoHome}
       />
 
-      <main className="max-w-6xl mx-auto p-4">
-        {fetchError && (
-          <div role="alert" className="bg-red-50 text-red-700 p-3 rounded-md">
-            {fetchError}
-          </div>
-        )}
-
+      <main className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
         <CategoryNav
           categories={categories}
           selected={category}
           onSelect={handleCategorySelect}
         />
 
-        {/* barra de controles: orden + contador (responsive) */}
-        <div className="mt-3 mb-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          {/* Left: SortControls - ocupa todo el ancho en móvil para que no empuje el contador */}
-          <div className="w-full sm:w-auto">
-            <SortControls value={sortOption} onChange={setSortOption} />
+        <section aria-labelledby="results-heading" className="mt-2">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div
+              ref={resultsRef}
+              tabIndex={-1}
+              className="scroll-mt-40 focus:outline-none sm:scroll-mt-28"
+            >
+              {showFavorites && (
+                <p className="text-xs font-semibold tracking-wide text-red-500 uppercase">
+                  Mis favoritos
+                </p>
+              )}
+              <h1
+                id="results-heading"
+                className="text-2xl font-bold tracking-tight text-slate-900"
+              >
+                {heading}
+              </h1>
+              {status === "success" && (
+                <p className="mt-0.5 text-sm text-slate-500" aria-live="polite">
+                  {visibleProducts.length === 1
+                    ? "1 producto"
+                    : `${visibleProducts.length} productos`}
+                </p>
+              )}
+            </div>
+            <SortSelect value={sort} onChange={handleSortChange} />
           </div>
 
-          {/* Right: contador de resultados */}
-          {/* <div className="w-full sm:w-auto flex items-center sm:justify-end">
-            <div className="bg-white/40 rounded-md px-3 py-2 text-sm text-gray-700 border border-gray-100 shadow-sm w-full sm:w-auto text-center sm:text-right">
-              Resultados:{" "}
-              <span className="font-semibold text-gray-900">
-                {sortedShown.length}
-              </span>
-            </div>
-          </div> */}
-        </div>
-
-        {loading ? (
-          <div className="py-6 text-gray-500">Cargando productos…</div>
-        ) : (
-          <ProductList
-            products={sortedShown}
-            onSelect={(p) => openProduct(p)}
-            favorites={favorites}
-            onToggleFav={toggleFavorite}
-            currentPage={currentPage}
-            onPageChange={setCurrentPage}
-            productsPerPage={PRODUCTS_PER_PAGE}
-          />
-        )}
+          {renderResults()}
+        </section>
       </main>
 
-      {selected && (
+      {selectedProduct && (
         <ProductDetail
-          product={selected}
+          key={selectedProduct.id}
+          product={selectedProduct}
+          isFavorite={favoriteIds.has(selectedProduct.id)}
+          onToggleFavorite={() => toggleFavorite(selectedProduct.id)}
           onClose={closeProduct}
-          onToggleFav={() => toggleFavorite(selected.id)}
-          isFav={favorites.includes(selected.id)}
         />
       )}
     </div>
