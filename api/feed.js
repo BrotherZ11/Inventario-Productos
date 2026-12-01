@@ -36,8 +36,8 @@ export async function GET(request) {
   }
 
   const items = catalog.products
-    // Google y Meta exigen precio e imagen.
-    .filter((p) => p.price != null && p.price > 0 && p.image)
+    // Google y Meta exigen precio e imagen. Los vendidos no se anuncian.
+    .filter((p) => !p.sold && p.price != null && p.price > 0 && p.image)
     .map((p) => {
       const link = `${origin}${productPath(p)}`;
       // Meta exige marca; en Google es opcional para productos genéricos.

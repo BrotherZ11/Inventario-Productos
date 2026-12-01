@@ -29,6 +29,7 @@ export default function ProductCard({
     originalPrice,
     discount,
     stock,
+    sold,
   } = product;
   const Heading = `h${headingLevel}`;
 
@@ -38,15 +39,22 @@ export default function ProductCard({
         <ProductImage
           src={image}
           alt=""
-          className="size-full object-contain p-[9%] mix-blend-multiply transition duration-500 ease-out group-hover:scale-[1.05]"
+          className={`size-full object-contain p-[9%] mix-blend-multiply transition duration-500 ease-out group-hover:scale-[1.05] ${
+            sold ? "opacity-50 grayscale" : ""
+          }`}
         />
         <div className="pointer-events-none absolute top-2 left-2 flex flex-col items-start gap-1 sm:top-2.5 sm:left-2.5">
-          {discount !== null && (
+          {sold && (
+            <span className="rounded-sm bg-ink-950 px-1.5 py-0.5 text-[0.625rem] font-semibold tracking-[0.12em] text-white uppercase">
+              Vendido
+            </span>
+          )}
+          {!sold && discount !== null && (
             <span className="rounded-sm bg-brand-600 px-1.5 py-0.5 text-xs font-semibold text-white tabular-nums">
               −{discount} %
             </span>
           )}
-          {isTop && (
+          {!sold && isTop && (
             <span className="rounded-sm bg-white px-1.5 py-0.5 text-[0.625rem] font-semibold tracking-[0.12em] text-ink-900 uppercase">
               Top
             </span>
@@ -69,7 +77,11 @@ export default function ProductCard({
           {showCategory && category}
           {!brandName && !showCategory && " "}
         </p>
-        <Heading className="mt-1 min-h-[2.5em] text-sm leading-snug text-ink-800 sm:text-[0.9375rem]">
+        <Heading
+          className={`mt-1 min-h-[2.5em] text-sm leading-snug sm:text-[0.9375rem] ${
+            sold ? "text-ink-500" : "text-ink-800"
+          }`}
+        >
           {/* Enlace real a la ficha (los buscadores lo siguen); el clic normal
               la abre encima de la página sin recargar. */}
           <a
@@ -87,8 +99,12 @@ export default function ProductCard({
           </a>
         </Heading>
         <div className="mt-auto pt-2">
-          <Price price={price} originalPrice={originalPrice} />
-          {stock > 1 && (
+          {sold ? (
+            <p className="text-sm font-semibold text-ink-500">Vendido</p>
+          ) : (
+            <Price price={price} originalPrice={originalPrice} />
+          )}
+          {!sold && stock > 1 && (
             <p className="mt-0.5 text-xs text-ink-500">{stock} unidades disponibles</p>
           )}
         </div>

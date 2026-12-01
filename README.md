@@ -68,18 +68,18 @@ puede ver».
 
 ### Columnas esperadas en la hoja
 
-| Columna                | Uso                                                     |
-| ---------------------- | ------------------------------------------------------- |
-| `ASIN`                 | Identificador único del producto                        |
-| `Name`                 | Nombre                                                  |
-| `Categoria`            | Categoría                                               |
-| `Precio Venta`         | Precio actual (número o texto tipo `12,50`)             |
-| `Consideration Amount` | Precio original; si es mayor se muestra el descuento    |
-| `Foto`                 | URL de la imagen                                        |
-| `Disponible`           | Solo se muestran las filas con `Sí` (o casilla marcada) |
-| `Order Date`           | Fecha de alta; ordena la sección "Novedades"            |
-| `Top` (opcional)       | Con `Sí`, el producto aparece siempre en Productos Top  |
-| `Marca` (opcional)     | Corrige la marca detectada automáticamente              |
+| Columna                | Uso                                                                                      |
+| ---------------------- | ---------------------------------------------------------------------------------------- |
+| `ASIN`                 | Identificador único del producto                                                         |
+| `Name`                 | Nombre                                                                                   |
+| `Categoria`            | Categoría                                                                                |
+| `Precio Venta`         | Precio actual (número o texto tipo `12,50`)                                              |
+| `Consideration Amount` | Precio original; si es mayor se muestra el descuento                                     |
+| `Foto`                 | URL de la imagen                                                                         |
+| `Disponible`           | `Sí` (o casilla marcada): a la venta · `V`: se muestra como vendido · otro valor: oculto |
+| `Order Date`           | Fecha de alta; ordena la sección "Novedades"                                             |
+| `Top` (opcional)       | Con `Sí`, el producto aparece siempre en Productos Top                                   |
+| `Marca` (opcional)     | Corrige la marca detectada automáticamente                                               |
 
 La correspondencia se define en [`src/catalog/productMapper.js`](src/catalog/productMapper.js).
 

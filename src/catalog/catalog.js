@@ -62,17 +62,26 @@ export function findCategory(categories, name) {
 
 const time = (p) => p.date?.getTime() ?? null;
 
-/** Los `count` productos con fecha más reciente. */
+/** Los `count` productos disponibles con fecha más reciente. */
 export function getLatest(products, count) {
   return products
-    .filter((p) => time(p) !== null)
+    .filter((p) => !p.sold && time(p) !== null)
     .sort((a, b) => time(b) - time(a))
     .slice(0, count);
 }
 
-/** Orden "Recomendados": más atractivos primero; sin foto o sin precio, al final. */
+/** Deja los productos vendidos al final, manteniendo el orden de cada grupo. */
+export function soldLast(products) {
+  if (!products.some((p) => p.sold)) return products;
+  return [...products.filter((p) => !p.sold), ...products.filter((p) => p.sold)];
+}
+
+/**
+ * Orden "Recomendados": más atractivos primero; sin foto o sin precio, al
+ * final, y los vendidos detrás de todo.
+ */
 export function sortByAppeal(products) {
-  return [...products].sort((a, b) => (b.appeal ?? 0) - (a.appeal ?? 0));
+  return soldLast([...products].sort((a, b) => (b.appeal ?? 0) - (a.appeal ?? 0)));
 }
 
 // Comparador que deja siempre al final los valores nulos.
@@ -83,7 +92,10 @@ function compareNullable(a, b, direction) {
   return direction * (a - b);
 }
 
-/** Aplica un orden explícito; con "" respeta el orden recibido. */
+/**
+ * Aplica un orden explícito; con "" respeta el orden recibido. En ambos casos
+ * los vendidos quedan al final.
+ */
 export function sortProducts(products, sort) {
   const by = {
     discount: (a, b) => compareNullable(a.discount ?? null, b.discount ?? null, -1),
@@ -91,7 +103,7 @@ export function sortProducts(products, sort) {
     "price-asc": (a, b) => compareNullable(a.price, b.price, 1),
     "price-desc": (a, b) => compareNullable(a.price, b.price, -1),
   }[sort];
-  return by ? [...products].sort(by) : products;
+  return soldLast(by ? [...products].sort(by) : products);
 }
 
 export function getPriceBand(value) {
@@ -187,7 +199,7 @@ export function getRelatedProducts(products, product, count = 8) {
   const words = new Set(product.tokens?.title.filter((w) => w.length > 2) ?? []);
   const scored = [];
   for (const p of products) {
-    if (p.id === product.id || !p.image) continue;
+    if (p.id === product.id || p.sold || !p.image) continue;
     let score = p.category === product.category ? 3 : 0;
     for (const w of p.tokens?.title ?? []) if (words.has(w)) score += 1;
     if (score >= 4) scored.push({ p, score: score + (p.appeal ?? 0) / 100 });
@@ -240,8 +252,9 @@ export function getPageItems(current, total) {
   return items;
 }
 
-/** Datos para la portada: cifras de la tienda. */
-export function getStoreStats(products) {
+/** Datos para la portada: cifras de la tienda (sin contar los vendidos). */
+export function getStoreStats(allProducts) {
+  const products = allProducts.filter((p) => !p.sold);
   const discounts = products.map((p) => p.discount).filter((d) => d != null);
   return {
     total: products.length,

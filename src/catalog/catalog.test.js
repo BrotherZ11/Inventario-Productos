@@ -255,3 +255,35 @@ describe("getPageItems", () => {
     expect(getPageItems(10, 10)).toEqual([1, "…", 9, 10]);
   });
 });
+
+describe("productos vendidos en el catálogo", () => {
+  const item = (id, extra = {}) => ({
+    id,
+    title: `Producto ${id}`,
+    shortTitle: `Producto ${id}`,
+    category: "Hogar",
+    price: 10,
+    originalPrice: 20,
+    discount: 50,
+    image: "https://example.com/a.jpg",
+    date: new Date(2024, 0, 1),
+    appeal: 10,
+    sold: false,
+    tokens: { title: ["producto", id.toLowerCase()], category: ["hogar"] },
+    ...extra,
+  });
+  const products = [item("S", { sold: true, appeal: 99 }), item("A"), item("B")];
+
+  it("los vendidos van al final con cualquier orden", () => {
+    for (const sort of ["", "discount", "price-asc", "price-desc", "newest"]) {
+      const { items } = selectListing({ products, view: "all", sort });
+      expect(items.at(-1).id).toBe("S");
+    }
+  });
+
+  it("no cuentan en las cifras ni salen en novedades ni relacionados", () => {
+    expect(getStoreStats(products).total).toBe(2);
+    expect(getLatest(products, 10).map((p) => p.id)).not.toContain("S");
+    expect(getRelatedProducts(products, item("X")).map((p) => p.id)).toEqual(["A", "B"]);
+  });
+});

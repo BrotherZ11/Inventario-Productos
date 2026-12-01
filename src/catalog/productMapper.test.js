@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   fromPublicCatalog,
   isAvailable,
+  isSold,
   makeShortTitle,
   rowToProduct,
   rowsToProducts,
@@ -69,6 +70,45 @@ describe("rowsToProducts", () => {
       row({ ASIN: "B2", Name: "Dos" }),
     ];
     expect(rowsToProducts(rows).map((p) => p.id)).toEqual(["row-1", "B2"]);
+  });
+});
+
+describe("productos vendidos", () => {
+  it.each(["v", "V", " v ", "Vendido"])("%j está vendido", (v) => {
+    expect(isSold(v)).toBe(true);
+  });
+
+  it.each(["si", "no", "", null, true])("%j no está vendido", (v) => {
+    expect(isSold(v)).toBe(false);
+  });
+
+  it("publica los vendidos marcados, detrás de los disponibles", () => {
+    const products = rowsToProducts([
+      row({ ASIN: "S", Name: "Vendido", Disponible: "V" }),
+      row({ ASIN: "A", Name: "Disponible" }),
+      row({ ASIN: "N", Name: "Oculto", Disponible: "no" }),
+    ]);
+    expect(products.map((p) => [p.id, p.sold])).toEqual([
+      ["A", false],
+      ["S", true],
+    ]);
+  });
+
+  it("las unidades vendidas no cuentan si quedan disponibles", () => {
+    const [p, ...rest] = rowsToProducts([
+      row({ ASIN: "B1", Disponible: "v" }),
+      row({ ASIN: "B1" }),
+      row({ ASIN: "B1" }),
+    ]);
+    expect(rest).toHaveLength(0);
+    expect(p).toMatchObject({ id: "B1", sold: false, stock: 2 });
+    expect(p.aliases).toHaveLength(2); // los enlaces a la vendida siguen funcionando
+  });
+
+  it("si se han vendido todas las unidades se muestra una vez como vendido", () => {
+    const products = rowsToProducts([row({ Disponible: "v" }), row({ Disponible: "v" })]);
+    expect(products).toHaveLength(1);
+    expect(products[0]).toMatchObject({ sold: true, stock: 1 });
   });
 });
 
@@ -168,11 +208,12 @@ describe("catálogo público", () => {
     row({ ASIN: "B1", "Order Number": "406-1234567-1234567", Notas: "privado" }),
     row({ ASIN: "B2", Disponible: "No" }),
     row({ ASIN: "B3", Name: "Altavoz", Disponible: true }),
+    row({ ASIN: "B4", Name: "Reloj", Disponible: "v" }),
   ];
 
   it("solo publica los productos disponibles y los campos que usa la web", () => {
     const catalog = toPublicCatalog(sheet);
-    expect(catalog.rows).toHaveLength(2);
+    expect(catalog.rows).toHaveLength(3); // dos disponibles y un vendido
     const text = JSON.stringify(catalog);
     expect(text).not.toContain("406-1234567");
     expect(text).not.toContain("privado");

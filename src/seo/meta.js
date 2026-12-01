@@ -118,7 +118,9 @@ function productJsonLd(product, { origin, storeName }) {
       url,
       price: product.price.toFixed(2),
       priceCurrency: "EUR",
-      availability: "https://schema.org/InStock",
+      availability: product.sold
+        ? "https://schema.org/SoldOut"
+        : "https://schema.org/InStock",
       itemCondition: "https://schema.org/NewCondition",
       seller: { "@type": "Organization", name: storeName },
       hasMerchantReturnPolicy: RETURN_POLICY,
@@ -173,13 +175,17 @@ export function getPageMeta({
         ? `${brandName}. `
         : "";
     // El nombre se recorta para que el precio y la tienda quepan siempre.
-    const suffix = `${price ? ` por ${price}` : ""} | ${storeName}`.replace(/\s+/g, " ");
+    const suffix =
+      `${product.sold ? " (vendido)" : price ? ` por ${price}` : ""} | ${storeName}`.replace(
+        /\s+/g,
+        " ",
+      );
     const name = truncate(product.shortTitle, Math.max(30, MAX_TITLE - suffix.length));
     return {
       ...base,
       title: `${name}${suffix}`,
       description: truncate(
-        `${price ? `${price}${saving}. ` : ""}${brand}${product.title}`,
+        `${product.sold ? "Vendido. " : price ? `${price}${saving}. ` : ""}${brand}${product.title}`,
       ),
       canonical: `${origin}${productPath(product)}`,
       image: product.image || base.image,

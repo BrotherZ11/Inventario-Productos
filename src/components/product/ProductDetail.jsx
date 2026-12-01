@@ -57,7 +57,8 @@ export default function ProductDetail({
   const dialogRef = useRef(null);
   const scrollRef = useRef(null);
   const titleId = useId();
-  const { id, title, shortTitle, category, image, price, originalPrice, stock } = product;
+  const { id, title, shortTitle, category, image, price, originalPrice, stock, sold } =
+    product;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -84,7 +85,9 @@ export default function ProductDetail({
 
   const shareUrl = buildProductShareUrl(product);
   const whatsappUrl = whatsappLink(
-    `Hola, me interesa este producto: ${shortTitle}\n${shareUrl}`,
+    sold
+      ? `Hola, he visto que este producto está vendido: ${shortTitle}\n${shareUrl}\n¿Tendréis otro igual o parecido?`
+      : `Hola, me interesa este producto: ${shortTitle}\n${shareUrl}`,
   );
   const showFullTitle = title !== shortTitle;
 
@@ -130,13 +133,21 @@ export default function ProductDetail({
                 alt={shortTitle}
                 eager
                 variant="large"
-                className="size-full object-contain mix-blend-multiply"
+                className={`size-full object-contain mix-blend-multiply ${
+                  sold ? "opacity-50 grayscale" : ""
+                }`}
               />
             </div>
-            {product.discount !== null && (
-              <span className="absolute top-4 left-4 rounded-sm bg-brand-600 px-2 py-1 text-sm font-semibold text-white tabular-nums sm:top-6 sm:left-6">
-                −{product.discount} %
+            {sold ? (
+              <span className="absolute top-4 left-4 rounded-sm bg-ink-950 px-2 py-1 text-sm font-semibold tracking-[0.08em] text-white uppercase sm:top-6 sm:left-6">
+                Vendido
               </span>
+            ) : (
+              product.discount !== null && (
+                <span className="absolute top-4 left-4 rounded-sm bg-brand-600 px-2 py-1 text-sm font-semibold text-white tabular-nums sm:top-6 sm:left-6">
+                  −{product.discount} %
+                </span>
+              )
             )}
           </div>
 
@@ -157,7 +168,7 @@ export default function ProductDetail({
                       {product.brandName}
                     </span>
                   ))}
-                {isTop && (
+                {!sold && isTop && (
                   <span className="inline-flex items-center gap-1.5 rounded-sm bg-ink-950 px-2 py-0.5 text-[0.6875rem] font-semibold tracking-[0.08em] text-white uppercase">
                     <TrophyIcon className="size-3.5" />
                     Producto Top
@@ -170,15 +181,17 @@ export default function ProductDetail({
               >
                 {shortTitle}
               </h2>
-              <div className="mt-5">
-                <Price
-                  price={price}
-                  originalPrice={originalPrice}
-                  size="lg"
-                  showSavings
-                />
-              </div>
-              {product.discount !== null && (
+              {!sold && (
+                <div className="mt-5">
+                  <Price
+                    price={price}
+                    originalPrice={originalPrice}
+                    size="lg"
+                    showSavings
+                  />
+                </div>
+              )}
+              {!sold && product.discount !== null && (
                 <p className="mt-2 text-xs text-ink-500">
                   Precio tachado: precio en Amazon cuando lo adquirimos.{" "}
                   <Link
@@ -189,10 +202,20 @@ export default function ProductDetail({
                   </Link>
                 </p>
               )}
-              <p className="mt-4 flex items-center gap-1.5 text-sm font-medium text-emerald-700">
-                <CheckIcon className="size-4" />
-                {stock > 1 ? `Disponible · ${stock} unidades` : "Disponible"}
-              </p>
+              {sold ? (
+                <div className="mt-5 rounded-lg border border-ink-200 bg-ink-50 p-4">
+                  <p className="text-base font-semibold text-ink-950">Vendido</p>
+                  <p className="mt-1 text-sm leading-relaxed text-ink-600">
+                    Este producto ya se ha vendido. Escríbenos y te avisamos si llega otro
+                    igual o parecido.
+                  </p>
+                </div>
+              ) : (
+                <p className="mt-4 flex items-center gap-1.5 text-sm font-medium text-emerald-700">
+                  <CheckIcon className="size-4" />
+                  {stock > 1 ? `Disponible · ${stock} unidades` : "Disponible"}
+                </p>
+              )}
               {brandCount > 1 && (
                 <Link
                   to={{ view: "all", brands: [product.brandSlug] }}
@@ -212,7 +235,7 @@ export default function ProductDetail({
                 className={`${button("whatsapp", "lg")} sm:flex-1 md:flex-none lg:flex-1`}
               >
                 <WhatsAppIcon />
-                Pedir por WhatsApp
+                {sold ? "Preguntar por uno similar" : "Pedir por WhatsApp"}
               </a>
               <button
                 type="button"

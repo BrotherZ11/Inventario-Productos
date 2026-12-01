@@ -40,7 +40,7 @@ const PRERENDER_STYLE =
 function renderBody({ route, product, category, catalog }) {
   const link = (href, text) => `<a href="${escapeHtml(href)}">${escapeHtml(text)}</a>`;
   const productItem = (p) =>
-    `<li>${link(productPath(p), p.shortTitle)} — ${escapeHtml(formatPrice(p.price) ?? "Consultar precio")}</li>`;
+    `<li>${link(productPath(p), p.shortTitle)} — ${p.sold ? "Vendido" : escapeHtml(formatPrice(p.price) ?? "Consultar precio")}</li>`;
 
   if (product) {
     const price = formatPrice(product.price);
@@ -50,6 +50,7 @@ function renderBody({ route, product, category, catalog }) {
 <h1>${escapeHtml(product.shortTitle)}</h1>
 ${product.image ? `<img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.shortTitle)}" width="400" height="400" />` : ""}
 <p><strong>${escapeHtml(price ?? "Consultar precio")}</strong>${product.discount != null ? ` <s>${escapeHtml(original)}</s> (-${product.discount} %)` : ""}</p>
+${product.sold ? "<p><strong>Vendido</strong></p>" : ""}
 ${product.brand ? `<p>Marca: ${escapeHtml(product.brand.name)}</p>` : ""}
 <p>${escapeHtml(product.title)}</p>
 </main>`;

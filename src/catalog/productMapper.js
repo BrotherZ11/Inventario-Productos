@@ -43,6 +43,16 @@ export function isAvailable(value) {
   return value === true || normalizeText(value) === "si";
 }
 
+/** Una fila está vendida si la columna "Disponible" vale "V" (o "Vendido"). */
+export function isSold(value) {
+  const text = normalizeText(value);
+  return text === "v" || text === "vendido";
+}
+
+/** Las filas que se publican en la tienda: disponibles y vendidas. */
+const isListed = (row) =>
+  isAvailable(row[SHEET_COLUMNS.available]) || isSold(row[SHEET_COLUMNS.available]);
+
 /** Solo se aceptan URLs http(s): la hoja a veces trae "no hay", "CANCELADO"… */
 export function sanitizeImageUrl(value) {
   const url = String(value ?? "").trim();
@@ -108,6 +118,7 @@ export function makeShortTitle(title) {
  * @property {string} image
  * @property {Date|null} date
  * @property {boolean} featured   Marcado como "Top" en la hoja.
+ * @property {boolean} sold       Vendido ("V" en la columna Disponible).
  * @property {number} stock       Unidades (filas idénticas agrupadas).
  * @property {string[]} aliases   Ids de las filas agrupadas en esta.
  * @property {{title: string[], category: string[]}} tokens  Índice de búsqueda.
@@ -143,6 +154,7 @@ export function rowToProduct(row, index = 0) {
     image: sanitizeImageUrl(get("image")),
     date: parseDate(get("date")),
     featured: isAvailable(get("featured")),
+    sold: isSold(get("available")),
     brand: detectBrand(title),
     manualBrand: text("brand"),
     stock: 1,
@@ -182,7 +194,9 @@ function unifyCategories(products) {
  * Agrupa filas que son el mismo artículo (mismo título, precio y foto): en la
  * tienda se muestran una sola vez con el número de unidades. Los ids de las
  * filas agrupadas se guardan en `aliases` para que sus enlaces y favoritos
- * sigan funcionando.
+ * sigan funcionando. Las unidades vendidas de un artículo que aún tiene
+ * unidades disponibles no se cuentan; si se han vendido todas, se muestra
+ * una sola vez como vendido. Requiere los disponibles antes que los vendidos.
  */
 function mergeDuplicates(products) {
   const byKey = new Map();
@@ -191,9 +205,9 @@ function mergeDuplicates(products) {
     const key = `${normalizeText(p.title)}|${p.price}|${p.image}`;
     const existing = byKey.get(key);
     if (existing) {
-      existing.stock += 1;
+      if (!p.sold) existing.stock += 1;
       existing.aliases.push(p.id);
-      existing.featured ||= p.featured;
+      if (!p.sold) existing.featured ||= p.featured;
       continue;
     }
     const copy = { ...p, aliases: [...p.aliases] };
@@ -217,12 +231,17 @@ function ensureUniqueIds(products) {
   });
 }
 
-/** Convierte las filas de la hoja en productos, descartando los no disponibles. */
+/**
+ * Convierte las filas de la hoja en productos: los disponibles y, detrás, los
+ * vendidos. El resto de filas se descartan. Los disponibles van primero para
+ * que conserven el ASIN como id si una unidad vendida lo comparte.
+ */
 export function rowsToProducts(rows) {
-  const products = rows
+  const listed = rows
     .map((row, index) => ({ row, index }))
-    .filter(({ row }) => isAvailable(row[SHEET_COLUMNS.available]))
+    .filter(({ row }) => isListed(row))
     .map(({ row, index }) => rowToProduct(row, index));
+  const products = [...listed.filter((p) => !p.sold), ...listed.filter((p) => p.sold)];
 
   return assignBrands(
     withAppeal(mergeDuplicates(ensureUniqueIds(unifyCategories(products)))),
@@ -241,33 +260,42 @@ const PUBLIC_FIELDS = [
   "date",
   "featured",
   "brand",
+  "available",
 ];
 
 /**
  * Catálogo público a partir de las filas de la hoja: solo los productos
- * disponibles y solo los campos de PUBLIC_FIELDS, en formato compacto
- * (`fields` + una lista de valores por fila). Lo sirve /api/catalog.
+ * disponibles o vendidos y solo los campos de PUBLIC_FIELDS, en formato
+ * compacto (`fields` + una lista de valores por fila). Lo sirve /api/catalog.
+ * La columna Disponible se envía como "V" en los vendidos (y solo si hay).
  * @returns {{ fields: string[], rows: unknown[][] }}
  */
 export function toPublicCatalog(rows) {
-  const available = rows.filter((row) => isAvailable(row[SHEET_COLUMNS.available]));
-  // Las columnas opcionales (Top, Marca) solo se envían si existen.
+  const listed = rows.filter(isListed);
+  const value = (row, field) =>
+    field === "available"
+      ? isSold(row[SHEET_COLUMNS.available])
+        ? "V"
+        : ""
+      : (row[SHEET_COLUMNS[field]] ?? "");
+  // Las columnas opcionales (Top, Marca, vendidos) solo se envían si existen.
   const fields = PUBLIC_FIELDS.filter((field) =>
-    available.some((row) => (row[SHEET_COLUMNS[field]] ?? "") !== ""),
+    listed.some((row) => value(row, field) !== ""),
   );
   return {
     fields,
-    rows: available.map((row) => fields.map((field) => row[SHEET_COLUMNS[field]] ?? "")),
+    rows: listed.map((row) => fields.map((field) => value(row, field))),
   };
 }
 
 /** Filas con las columnas de la hoja a partir del catálogo público. */
 export function fromPublicCatalog({ fields, rows }) {
   return rows.map((values) => {
-    const row = { [SHEET_COLUMNS.available]: true };
+    const row = {};
     fields.forEach((field, i) => {
       if (SHEET_COLUMNS[field]) row[SHEET_COLUMNS[field]] = values[i];
     });
+    if (!isSold(row[SHEET_COLUMNS.available])) row[SHEET_COLUMNS.available] = true;
     return row;
   });
 }

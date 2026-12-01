@@ -121,7 +121,7 @@ export function getTopProducts(
   count,
   { perCategory = 4, perBrand = 1, brandAcrossCategories = false } = {},
 ) {
-  const eligible = products.filter((p) => p.image && p.price != null);
+  const eligible = products.filter((p) => !p.sold && p.image && p.price != null);
   const sorted = [...eligible].sort(
     (a, b) =>
       Number(b.featured) - Number(a.featured) ||
