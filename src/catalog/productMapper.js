@@ -1,6 +1,12 @@
-import { getDiscountPercent, normalizeText, parseDate, parsePrice } from "../lib/format";
-import { withAppeal } from "./ranking";
-import { buildSearchTokens } from "./search";
+import {
+  getDiscountPercent,
+  normalizeText,
+  parseDate,
+  parsePrice,
+} from "../lib/format.js";
+import { detectBrand } from "./brands.js";
+import { withAppeal } from "./ranking.js";
+import { buildSearchTokens } from "./search.js";
 
 /** Correspondencia entre los campos del producto y las columnas de la hoja. */
 export const SHEET_COLUMNS = {
@@ -102,6 +108,7 @@ export function makeShortTitle(title) {
  * @property {number} stock       Unidades (filas idénticas agrupadas).
  * @property {string[]} aliases   Ids de las filas agrupadas en esta.
  * @property {{title: string[], category: string[]}} tokens  Índice de búsqueda.
+ * @property {{name: string, tier: 1|2}|null} brand  Marca conocida (ver brands.js).
  * @property {number} [appeal]    Atractivo comercial (ver ranking.js).
  */
 
@@ -131,6 +138,7 @@ export function rowToProduct(row, index = 0) {
     image: sanitizeImageUrl(get("image")),
     date: parseDate(get("date")),
     featured: isAvailable(get("featured")),
+    brand: detectBrand(title),
     stock: 1,
     aliases: [],
     tokens: buildSearchTokens(title, category),

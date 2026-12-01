@@ -1,3 +1,4 @@
+import { productPath } from "../../lib/route";
 import ProductCard from "./ProductCard";
 
 const GRID =
@@ -32,7 +33,8 @@ export function ConnectedCard({ product, productProps, headingLevel }) {
       isFavorite={favoriteIds.has(product.id)}
       isTop={topIds?.has(product.id)}
       headingLevel={headingLevel}
-      onOpen={() => onOpen(product.id)}
+      href={productPath(product)}
+      onOpen={() => onOpen(product)}
       onToggleFavorite={() => onToggleFavorite(product)}
     />
   );

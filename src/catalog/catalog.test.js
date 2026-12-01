@@ -11,8 +11,8 @@ import {
   paginate,
   selectListing,
   sortProducts,
-} from "./catalog";
-import { buildSearchTokens } from "./search";
+} from "./catalog.js";
+import { buildSearchTokens } from "./search.js";
 
 const product = (id, extra = {}) => {
   const p = {

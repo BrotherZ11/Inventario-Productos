@@ -5,7 +5,7 @@ import {
   normalizeText,
   parseDate,
   parsePrice,
-} from "./format";
+} from "./format.js";
 
 describe("normalizeText", () => {
   it("quita tildes, pasa a minúsculas y recorta", () => {

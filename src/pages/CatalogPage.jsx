@@ -15,6 +15,7 @@ import FilterChips from "../components/catalog/FilterChips";
 import Pagination from "../components/catalog/Pagination";
 import SortSelect from "../components/catalog/SortSelect";
 import ProductGrid, { ProductGridSkeleton } from "../components/product/ProductGrid";
+import AdSlot from "../components/ui/AdSlot";
 import Link from "../components/ui/Link";
 import { EmptyState, ErrorState } from "../components/ui/States";
 import {
@@ -113,6 +114,7 @@ export default function CatalogPage({
             productProps={productProps}
             headingLevel={2}
           />
+          <AdSlot className="mb-0" />
           <Pagination
             page={current.page}
             totalPages={current.totalPages}

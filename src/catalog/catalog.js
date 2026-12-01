@@ -1,13 +1,16 @@
 // Reglas del catálogo: vistas, categorías, filtros, orden y paginación.
 // Son funciones puras para poder probarlas sin React.
-import { normalizeText } from "../lib/format";
-import { UNCATEGORIZED } from "./productMapper";
-import { getTopProducts } from "./ranking";
-import { searchCatalog } from "./search";
+import { normalizeText, slugify } from "../lib/format.js";
+import { UNCATEGORIZED } from "./productMapper.js";
+import { getTopProducts } from "./ranking.js";
+import { searchCatalog } from "./search.js";
 
 /** Vistas de la tienda (además de la portada, las categorías y la búsqueda). */
 export const VIEWS = {
-  top: { label: "Productos Top", description: "Los más atractivos por precio y ahorro" },
+  top: {
+    label: "Productos Top",
+    description: "Marcas conocidas y productos muy buscados, con descuento",
+  },
   new: { label: "Novedades", description: "Lo último que ha llegado a la tienda" },
   all: { label: "Todo el catálogo", description: "Todos los productos disponibles" },
   favorites: { label: "Mis favoritos", description: "Los productos que has guardado" },
@@ -46,11 +49,14 @@ export function getCategories(products) {
     });
 }
 
-/** Busca una categoría sin importar tildes ni mayúsculas (útil para la URL). */
+/**
+ * Busca una categoría por nombre o por su slug de URL, sin importar tildes
+ * ni mayúsculas ("Hogar/Cocina", "hogar-cocina", "hogar/cocina").
+ */
 export function findCategory(categories, name) {
   if (!name) return null;
-  const key = normalizeText(name);
-  return categories.find((c) => normalizeText(c.name) === key)?.name ?? null;
+  const key = slugify(name);
+  return categories.find((c) => slugify(c.name) === key)?.name ?? null;
 }
 
 const time = (p) => p.date?.getTime() ?? null;
@@ -125,7 +131,7 @@ export function selectListing({
   } else if (category) {
     base = sortByAppeal(products.filter((p) => p.category === category));
   } else if (view === "top") {
-    base = getTopProducts(products, TOP_LIST_SIZE, { perCategory: 6 });
+    base = getTopProducts(products, TOP_LIST_SIZE, { perCategory: 6, perBrand: 2 });
   } else if (view === "new") {
     base = getLatest(products, NEW_LIST_SIZE);
   } else if (view === "favorites") {

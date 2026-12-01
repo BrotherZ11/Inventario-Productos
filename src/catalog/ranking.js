@@ -7,14 +7,19 @@
 // - Precio de compra por impulso: entre ~8 € y ~60 € se decide rápido;
 //   por encima, la decisión es más lenta.
 // - Ahorro: porcentaje de descuento y euros ahorrados.
-// - Marca reconocible: da confianza al comprador.
+// - Marca conocida (ver brands.js): es lo que más pesa. Un producto de una
+//   marca que todo el mundo conoce se vende solo; además, la lista de
+//   Productos Top pone siempre primero las marcas de nivel 1.
+// - Tipo de producto con mucha demanda general (auriculares, cargadores,
+//   smartwatch, freidoras…).
 // - Categoría con demanda amplia (electrónica, hogar, belleza…).
 // - Título en español: los títulos en alemán o francés generan desconfianza.
 // - Novedad y unidades disponibles.
 //
 // Además, en la hoja se puede marcar una columna "Top" con "Sí" para forzar
 // que un producto aparezca entre los destacados.
-import { normalizeText } from "../lib/format";
+import { normalizeText } from "../lib/format.js";
+import { detectBrand, isHighDemand } from "./brands.js";
 
 const CATEGORY_DEMAND = {
   electronica: 10,
@@ -36,67 +41,9 @@ const CATEGORY_DEMAND = {
   piscina: 4,
 };
 
-// Marcas conocidas por el comprador medio en España.
-const KNOWN_BRANDS = [
-  "amazfit",
-  "anker",
-  "apple",
-  "babyliss",
-  "black+decker",
-  "bosch",
-  "bose",
-  "braun",
-  "canon",
-  "cecotec",
-  "cosori",
-  "dji",
-  "dreame",
-  "dyson",
-  "ecovacs",
-  "eufy",
-  "garmin",
-  "gopro",
-  "hasbro",
-  "huawei",
-  "intex",
-  "jbl",
-  "karcher",
-  "lego",
-  "lenovo",
-  "logitech",
-  "makita",
-  "mattel",
-  "moulinex",
-  "nikon",
-  "nintendo",
-  "oral-b",
-  "philips",
-  "playmobil",
-  "remington",
-  "roborock",
-  "rowenta",
-  "samsung",
-  "sony",
-  "soundcore",
-  "taurus",
-  "tefal",
-  "tp-link",
-  "ugreen",
-  "xiaomi",
-  "xplora",
-];
-
-const BRAND_PATTERN = new RegExp(
-  `(^|[^a-z0-9])(${KNOWN_BRANDS.map((b) => b.replace(/[+]/g, "\\+")).join("|")})($|[^a-z0-9])`,
-);
-
 // Palabras muy frecuentes en alemán / francés / inglés que no aparecen en español.
 const FOREIGN_PATTERN =
   /\b(fur|mit|und|der|die|das|avec|pour|les|voiture|enfants|the|with|for|and)\b/;
-
-export function hasKnownBrand(title) {
-  return BRAND_PATTERN.test(normalizeText(title));
-}
 
 export function looksForeign(title) {
   return FOREIGN_PATTERN.test(normalizeText(title));
@@ -116,7 +63,7 @@ function priceScore(price) {
 }
 
 /**
- * Puntuación de 0 a ~60 que estima lo fácil que es vender un producto.
+ * Puntuación de 0 a ~75 que estima lo fácil que es vender un producto.
  * `newestTime` es la fecha del producto más reciente (para medir la novedad).
  */
 export function computeAppeal(product, newestTime = Date.now()) {
@@ -133,7 +80,9 @@ export function computeAppeal(product, newestTime = Date.now()) {
     score += Math.min(4, (originalPrice - price) / 10); // 1 punto cada 10 € ahorrados
   }
 
-  if (hasKnownBrand(title)) score += 6;
+  const brand = product.brand !== undefined ? product.brand : detectBrand(title);
+  if (brand) score += brand.mega ? 22 : brand.tier === 1 ? 16 : 6;
+  if (isHighDemand(title)) score += 4;
   if (looksForeign(title)) score -= 8;
 
   score += (CATEGORY_DEMAND[normalizeText(category)] ?? 3) / 2;
@@ -154,32 +103,54 @@ export function withAppeal(products) {
   return products.map((p) => ({ ...p, appeal: computeAppeal(p, newestTime) }));
 }
 
+// Orden de prioridad en Top: marca muy famosa → nivel 1 → nivel 2 → resto.
+const brandRank = (p) => (!p.brand ? 0 : p.brand.mega ? 3 : p.brand.tier === 1 ? 2 : 1);
+
 /**
- * Selección de Productos Top: primero los marcados a mano en la hoja y después
- * los de mayor atractivo, con variedad (máximo `perCategory` por categoría y
- * sin repetir el mismo artículo en distintos colores).
+ * Selección de Productos Top:
+ * 1. Los marcados a mano en la hoja (columna "Top").
+ * 2. Productos de marcas conocidas por todo el mundo (nivel 1).
+ * 3. Marcas conocidas en su sector (nivel 2).
+ * 4. El resto, por atractivo comercial.
+ * Con variedad: máximo `perCategory` por categoría, `perBrand` productos de
+ * la misma marca por categoría (o en toda la lista con `brandAcrossCategories`)
+ * y sin repetir el mismo artículo en distintos colores.
  */
-export function getTopProducts(products, count, { perCategory = 4 } = {}) {
+export function getTopProducts(
+  products,
+  count,
+  { perCategory = 4, perBrand = 1, brandAcrossCategories = false } = {},
+) {
   const eligible = products.filter((p) => p.image && p.price != null);
   const sorted = [...eligible].sort(
-    (a, b) => Number(b.featured) - Number(a.featured) || b.appeal - a.appeal,
+    (a, b) =>
+      Number(b.featured) - Number(a.featured) ||
+      brandRank(b) - brandRank(a) ||
+      b.appeal - a.appeal,
   );
 
   const picked = [];
   const perCat = new Map();
-  const seen = new Set();
+  const perBrandCount = new Map();
+  const seenTitles = new Set();
   for (const p of sorted) {
     if (picked.length >= count) break;
-    // Una sola vez cada artículo y cada marca (primera palabra) por categoría.
-    const titleKey = normalizeText(p.shortTitle ?? p.title);
-    const brandKey = `${p.category}|${normalizeText(p.title).split(" ")[0]}`;
+    // Las variantes de color comparten las primeras palabras del título.
+    const titleKey = normalizeText(p.shortTitle ?? p.title)
+      .split(/\s+/)
+      .slice(0, 6)
+      .join(" ");
+    const brandName = p.brand?.name ?? normalizeText(p.title).split(" ")[0];
+    const brandKey = brandAcrossCategories ? brandName : `${p.category}|${brandName}`;
     const n = perCat.get(p.category) ?? 0;
-    if (!p.featured && (seen.has(titleKey) || seen.has(brandKey) || n >= perCategory)) {
+    const b = perBrandCount.get(brandKey) ?? 0;
+    if (!p.featured && (seenTitles.has(titleKey) || b >= perBrand || n >= perCategory)) {
       continue;
     }
     picked.push(p);
     perCat.set(p.category, n + 1);
-    seen.add(titleKey).add(brandKey);
+    perBrandCount.set(brandKey, b + 1);
+    seenTitles.add(titleKey);
   }
   return interleaveCategories(picked);
 }
@@ -191,17 +162,25 @@ export function getTopProducts(products, count, { perCategory = 4 } = {}) {
  */
 function interleaveCategories(products) {
   const rankInCategory = new Map();
+  const brandOccurrence = new Map();
   const counters = new Map();
   for (const p of products) {
     const n = counters.get(p.category) ?? 0;
     rankInCategory.set(p, n);
     counters.set(p.category, n + 1);
+    // La segunda vez que sale una marca va detrás de las demás marcas.
+    const brandKey = p.brand?.name ?? `-${p.id}`;
+    const seen = counters.get(brandKey) ?? 0;
+    brandOccurrence.set(p, seen);
+    counters.set(brandKey, seen + 1);
   }
   return products
     .map((p, index) => ({ p, index }))
     .sort(
       (a, b) =>
         Number(b.p.featured) - Number(a.p.featured) ||
+        brandOccurrence.get(a.p) - brandOccurrence.get(b.p) ||
+        brandRank(b.p) - brandRank(a.p) ||
         rankInCategory.get(a.p) - rankInCategory.get(b.p) ||
         a.index - b.index,
     )

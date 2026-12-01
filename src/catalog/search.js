@@ -1,6 +1,6 @@
 // Motor de búsqueda del catálogo: tolera tildes, mayúsculas, plurales,
 // palabras en cualquier orden, sinónimos habituales y erratas.
-import { normalizeText } from "../lib/format";
+import { normalizeText } from "../lib/format.js";
 
 // Palabras sin significado para buscar ("funda PARA móvil").
 const STOPWORDS = new Set([

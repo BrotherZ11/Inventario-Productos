@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeAppeal, getTopProducts, hasKnownBrand, looksForeign } from "./ranking";
+import { computeAppeal, getTopProducts, looksForeign } from "./ranking.js";
 
 const base = {
   title: "Auriculares inalámbricos",
@@ -40,13 +40,7 @@ describe("computeAppeal", () => {
   });
 });
 
-describe("detección de marca e idioma", () => {
-  it("reconoce marcas como palabra completa", () => {
-    expect(hasKnownBrand("Cargador UGREEN 65W")).toBe(true);
-    expect(hasKnownBrand("LEGO Minecraft")).toBe(true);
-    expect(hasKnownBrand("Bolsa legoland")).toBe(false);
-  });
-
+describe("detección de idioma", () => {
   it("detecta títulos en alemán o francés", () => {
     expect(looksForeign("Bidet Handbrause für Toilette")).toBe(true);
     expect(looksForeign("Housse pour voiture")).toBe(true);
@@ -68,6 +62,44 @@ describe("getTopProducts", () => {
       5,
     );
     expect(top.map((x) => x.id)).toEqual(["b", "a"]);
+  });
+
+  it("pone primero las marcas muy famosas, luego las conocidas y luego el resto", () => {
+    const top = getTopProducts(
+      [
+        p("generic", { appeal: 90, title: "Genérico uno" }),
+        p("tier2", {
+          appeal: 40,
+          title: "Cressi gafas",
+          brand: { name: "Cressi", tier: 2 },
+        }),
+        p("mega", {
+          appeal: 10,
+          title: "LEGO set",
+          brand: { name: "LEGO", tier: 1, mega: true },
+        }),
+        p("tier1", {
+          appeal: 20,
+          title: "UGREEN cable",
+          brand: { name: "UGREEN", tier: 1 },
+        }),
+      ],
+      4,
+    );
+    expect(top.map((x) => x.id)).toEqual(["mega", "tier1", "tier2", "generic"]);
+  });
+
+  it("puede evitar repetir marca en toda la lista", () => {
+    const lego = { name: "LEGO", tier: 1, mega: true };
+    const top = getTopProducts(
+      [
+        p("a", { title: "LEGO uno", brand: lego }),
+        p("b", { title: "LEGO dos", brand: lego, category: "Juguetes" }),
+      ],
+      2,
+      { brandAcrossCategories: true },
+    );
+    expect(top.map((x) => x.id)).toEqual(["a"]);
   });
 
   it("coloca primero los marcados como Top en la hoja", () => {

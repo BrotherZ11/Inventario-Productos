@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSheetUrl, parseGvizResponse } from "./googleSheets";
+import { buildSheetUrl, parseGvizResponse } from "./googleSheets.js";
 
 const wrap = (obj) =>
   `/*O_o*/\ngoogle.visualization.Query.setResponse(${JSON.stringify(obj)});`;

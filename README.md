@@ -5,9 +5,10 @@ Todo el catálogo se vende por debajo de su precio original.
 
 - **Portada**: propuesta de valor, Productos Top, compra por categoría,
   novedades y productos por menos de 20 €.
-- **Productos Top**: selección automática de lo que más fácil se vende (ver
-  [`src/catalog/ranking.js`](src/catalog/ranking.js)); se puede forzar con la
-  columna `Top`.
+- **Productos Top**: primero productos de marcas muy conocidas (LEGO, Bosch,
+  Huawei, Real Madrid…), luego marcas reconocidas en su sector y después lo más
+  vendible por precio y descuento. Ver [`brands.js`](src/catalog/brands.js) y
+  [`ranking.js`](src/catalog/ranking.js); se puede forzar con la columna `Top`.
 - **Buscador** con sugerencias en vivo, búsquedas recientes y navegación por
   teclado. Tolera tildes, plurales, palabras en cualquier orden, sinónimos
   («cascos» → auriculares) y erratas («auriculres» → auriculares).
@@ -32,13 +33,17 @@ npm run dev
 
 ### Variables de entorno
 
-| Variable                | Obligatoria | Descripción                                                                |
-| ----------------------- | ----------- | -------------------------------------------------------------------------- |
-| `VITE_SHEET_ID`         | Sí          | ID de la hoja (la parte entre `/d/` y `/edit` en su URL).                  |
-| `VITE_SHEET_NAME`       | No          | Nombre de la pestaña. Si se omite se usa la primera.                       |
-| `VITE_GOOGLE_CLIENT_ID` | No          | Client ID de OAuth para "Iniciar sesión con Google". Sin él no se muestra. |
-| `VITE_WHATSAPP_PHONE`   | No          | Número para las consultas (`34600…`; 9 cifras sin prefijo = España).       |
-| `VITE_STORE_NAME`       | No          | Nombre de la tienda (por defecto «Caza Ofertas»).                          |
+| Variable                                                                       | Obligatoria | Descripción                                                                |
+| ------------------------------------------------------------------------------ | ----------- | -------------------------------------------------------------------------- |
+| `VITE_SHEET_ID`                                                                | Sí          | ID de la hoja (la parte entre `/d/` y `/edit` en su URL).                  |
+| `VITE_SHEET_NAME`                                                              | No          | Nombre de la pestaña. Si se omite se usa la primera.                       |
+| `VITE_GOOGLE_CLIENT_ID`                                                        | No          | Client ID de OAuth para "Iniciar sesión con Google". Sin él no se muestra. |
+| `VITE_WHATSAPP_PHONE`                                                          | No          | Número para las consultas (`34600…`; 9 cifras sin prefijo = España).       |
+| `VITE_STORE_NAME`                                                              | No          | Nombre de la tienda (por defecto «Caza Ofertas»).                          |
+| `VITE_SITE_URL`                                                                | No          | Dominio público si no es el de producción de Vercel (`https://…`).         |
+| `VITE_LEGAL_OWNER`, `VITE_LEGAL_NIF`, `VITE_LEGAL_ADDRESS`, `VITE_LEGAL_EMAIL` | Recomendado | Datos del titular para el aviso legal y la privacidad.                     |
+| `VITE_GOOGLE_SITE_VERIFICATION`                                                | No          | Código de verificación de Google Search Console.                           |
+| `VITE_ADSENSE_CLIENT`, `VITE_ADSENSE_SLOT`                                     | No          | Activa los anuncios de Google AdSense (`ca-pub-…` y el id del bloque).     |
 
 La hoja debe estar compartida como **"Cualquier persona con el enlace puede ver"**.
 
@@ -82,9 +87,11 @@ src/
 │   ├── route.js             #   estado de navegación ⇄ URL
 │   ├── googleSheets.js      #   descarga y parseo de la hoja
 │   └── googleIdentity.js    #   carga de Google Sign-In
+├── seo/                     # Metadatos SEO (compartidos con api/page.js)
 ├── catalog/                 # Reglas de negocio (puras y testeadas)
 │   ├── productMapper.js     #   fila de la hoja → producto (limpieza de datos)
 │   ├── search.js            #   motor de búsqueda
+│   ├── brands.js            #   marcas conocidas y productos muy demandados
 │   ├── ranking.js           #   atractivo comercial y Productos Top
 │   └── catalog.js           #   vistas, filtros, orden, paginación
 ├── hooks/                   # Productos, sesión, favoritos, navegación
@@ -94,8 +101,38 @@ src/
 │   ├── catalog/             # Buscador, categorías, filtros, orden, paginación
 │   ├── product/             # Tarjeta, rejilla, ficha, precio, compartir
 │   └── ui/                  # Iconos, enlaces, carrusel, estados vacío/error
-└── pages/                   # HomePage (portada) y CatalogPage (listados)
+└── pages/                   # Portada, listados, páginas legales y 404
+api/                         # Funciones de Vercel: páginas con SEO, sitemap, robots, ads.txt
 ```
+
+## Publicación en Vercel
+
+El proyecto se despliega desde la rama `main`. [`vercel.json`](vercel.json)
+configura:
+
+- **Rutas limpias** (`/producto/<id>/<nombre>`, `/categoria/<slug>`, `/top`…).
+  Todas pasan por [`api/page.js`](api/page.js), que devuelve la web con el
+  título, la descripción, la imagen, la URL canónica y los datos estructurados
+  (schema.org `Product`, `Offer`, `BreadcrumbList`) de esa página. Así Google y
+  las vistas previas de WhatsApp/Facebook/X muestran el producto con su foto y
+  precio. La respuesta se cachea 15 minutos en la CDN.
+- **`/sitemap.xml`** ([`api/sitemap.js`](api/sitemap.js)) con todas las fichas,
+  categorías y secciones, generado al momento desde la hoja.
+- **`/robots.txt`** y **`/ads.txt`** (este último solo con AdSense configurado).
+- Cabeceras de seguridad y caché larga para `/assets`.
+
+Las variables de entorno se configuran en Vercel → _Settings_ → _Environment
+Variables_ (las mismas `VITE_*` del `.env`) y requieren un nuevo despliegue.
+
+### Después del primer despliegue
+
+1. **Google Search Console**: añade la web, verifica con
+   `VITE_GOOGLE_SITE_VERIFICATION` y envía `https://<dominio>/sitemap.xml`.
+2. **Datos legales**: rellena `VITE_LEGAL_*` (aviso legal y privacidad).
+3. **Anuncios (opcional)**: solicita Google AdSense con la URL de la web. Cuando
+   te aprueben, configura `VITE_ADSENSE_CLIENT` y `VITE_ADSENSE_SLOT`, y activa
+   en AdSense → _Privacidad y mensajes_ el mensaje de consentimiento (CMP) para
+   la UE, obligatorio para mostrar anuncios en España.
 
 ## Notas
 
@@ -105,15 +142,16 @@ src/
   productos distintos reciben un sufijo (`B0XXXX~2`), las fotos que no son URL
   («no hay», «CANCELADO»…) se descartan y un precio 0 se muestra como
   "Consultar precio".
-- URLs: `?view=top|new|all|favorites`, `?cat=…`, `?q=…`, más `sort`, `price`,
-  `page` y `shared=<id>` para la ficha abierta.
+- URLs: `/`, `/top`, `/novedades`, `/catalogo`, `/favoritos`,
+  `/categoria/<slug>`, `/buscar?q=…`, `/producto/<id>/<nombre>` y las páginas
+  legales; los listados admiten `sort`, `price` y `page`. Los enlaces antiguos
+  (`/?shared=<id>`, `/?cat=…`) siguen funcionando y se convierten a los nuevos.
 - El login con Google solo funciona en los orígenes autorizados del Client ID
   (Google Cloud Console → Credenciales → _Orígenes autorizados de JavaScript_).
   Para desarrollo añade `http://localhost:5173`.
 
 - Los favoritos se guardan en `localStorage`, separados por usuario
   (`favorites_<sub>`) o como anónimos (`favorites_anon`).
-- Los enlaces `?shared=<id>` abren directamente la ficha del producto; el botón
-  "atrás" del navegador la cierra. Si el producto ya no está disponible se
-  muestra un aviso.
-- Vercel Web Analytics está integrado (`@vercel/analytics`).
+- Las fichas se abren encima del listado; el botón "atrás" las cierra. Si un
+  producto ya no está disponible se muestra un aviso (y la URL devuelve 404).
+- Vercel Web Analytics y Speed Insights están integrados (sin cookies).

@@ -2,6 +2,7 @@ import { formatNumber } from "../../lib/format";
 import Link from "../ui/Link";
 import { ArrowRightIcon, TrophyIcon } from "../ui/icons";
 import ProductImage from "../product/ProductImage";
+import { productPath } from "../../lib/route";
 
 /** Cabecera de la portada: propuesta de valor, cifras y accesos principales. */
 export default function Hero({ stats, showcase, onOpenProduct }) {
@@ -73,9 +74,13 @@ export default function Hero({ stats, showcase, onOpenProduct }) {
           <ul className="hidden grid-cols-2 gap-3 lg:grid">
             {showcase.slice(0, 4).map((p, i) => (
               <li key={p.id} className={i % 2 ? "translate-y-6" : ""}>
-                <button
-                  type="button"
-                  onClick={() => onOpenProduct(p.id)}
+                <a
+                  href={productPath(p)}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+                    e.preventDefault();
+                    onOpenProduct(p);
+                  }}
                   className="group block w-full overflow-hidden rounded-xl bg-white p-4 text-left shadow-xl ring-1 ring-black/5 transition hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                   <span className="relative block aspect-square">
@@ -94,7 +99,7 @@ export default function Hero({ stats, showcase, onOpenProduct }) {
                   <span className="mt-2 line-clamp-1 text-sm font-medium text-slate-800">
                     {p.shortTitle}
                   </span>
-                </button>
+                </a>
               </li>
             ))}
           </ul>

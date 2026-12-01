@@ -10,6 +10,7 @@ export default function ProductCard({
   product,
   isFavorite,
   isTop = false,
+  href,
   onOpen,
   onToggleFavorite,
   headingLevel = 3,
@@ -50,17 +51,27 @@ export default function ProductCard({
 
       <div className="flex flex-1 flex-col gap-2 border-t border-slate-100 p-3 sm:p-4">
         <p className="truncate text-[0.6875rem] font-medium tracking-wide text-slate-500 uppercase sm:text-xs">
+          {product.brand && (
+            <span className="font-bold text-slate-800">{product.brand.name} · </span>
+          )}
           {category}
         </p>
         <Heading className="min-h-[2.5em] text-sm leading-snug font-medium text-slate-900 sm:text-[0.9375rem]">
-          <button
-            type="button"
-            onClick={onOpen}
+          {/* Enlace real a la ficha (los buscadores lo siguen); el clic normal
+              la abre encima de la página sin recargar. */}
+          <a
+            href={href}
+            onClick={(e) => {
+              if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+                return;
+              e.preventDefault();
+              onOpen();
+            }}
             title={title}
             className="card-link text-left group-hover:text-brand-700 after:absolute after:inset-0 after:content-[''] focus:outline-none"
           >
             <span className="line-clamp-2">{shortTitle}</span>
-          </button>
+          </a>
         </Heading>
         <div className="mt-auto pt-1">
           <Price price={price} originalPrice={originalPrice} />

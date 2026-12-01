@@ -2,6 +2,7 @@ import { whatsappLink } from "../config";
 import CategoryTiles from "../components/home/CategoryTiles";
 import Hero from "../components/home/Hero";
 import ProductRail from "../components/home/ProductRail";
+import AdSlot from "../components/ui/AdSlot";
 import { ErrorState } from "../components/ui/States";
 import {
   ChatIcon,
@@ -77,7 +78,7 @@ export default function HomePage({ status, error, onRetry, sections, productProp
       <ProductRail
         id="top"
         title="Productos Top"
-        subtitle="Los que más merecen la pena: buen precio, gran descuento y mucha demanda"
+        subtitle="Marcas conocidas y lo más buscado, con descuento"
         icon={TrophyIcon}
         products={top}
         loading={loading}
@@ -86,6 +87,8 @@ export default function HomePage({ status, error, onRetry, sections, productProp
       />
 
       <CategoryTiles tiles={tiles} />
+
+      <AdSlot />
 
       <ProductRail
         id="new"

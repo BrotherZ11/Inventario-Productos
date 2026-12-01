@@ -6,7 +6,7 @@ import {
   rowsToProducts,
   sanitizeImageUrl,
   UNCATEGORIZED,
-} from "./productMapper";
+} from "./productMapper.js";
 
 const row = (extra = {}) => ({
   ASIN: "B0001",

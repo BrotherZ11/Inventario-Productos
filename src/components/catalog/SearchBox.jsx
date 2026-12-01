@@ -103,7 +103,7 @@ export default function SearchBox({
       onSelectCategory(option.category.name);
     } else {
       close({ blur: true });
-      onOpenProduct(option.product.id);
+      onOpenProduct(option.product);
     }
   }
 

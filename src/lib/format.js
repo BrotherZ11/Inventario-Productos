@@ -118,3 +118,16 @@ export function formatNumber(value) {
 export function pluralize(count, singular, plural = `${singular}s`) {
   return `${formatNumber(count)} ${count === 1 ? singular : plural}`;
 }
+
+/**
+ * Texto apto para URL: "Hogar/Cocina" → "hogar-cocina",
+ * "Reloj Niños 4G" → "reloj-ninos-4g". Se corta por palabras a `max` caracteres.
+ */
+export function slugify(value, max = 80) {
+  const slug = normalizeText(value)
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  if (slug.length <= max) return slug;
+  const cut = slug.lastIndexOf("-", max);
+  return slug.slice(0, cut > 20 ? cut : max);
+}

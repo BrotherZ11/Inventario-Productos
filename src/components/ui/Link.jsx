@@ -1,5 +1,5 @@
 import useNavigation from "../../hooks/useNavigation";
-import { buildSearch, makeRoute } from "../../lib/route";
+import { buildUrl, makeRoute } from "../../lib/route";
 
 /**
  * Enlace interno de la tienda: es un <a> real (se puede abrir en otra
@@ -9,7 +9,7 @@ import { buildSearch, makeRoute } from "../../lib/route";
 export default function Link({ to, replace = false, onClick, children, ...props }) {
   const { navigate } = useNavigation();
   const route = makeRoute(to);
-  const href = `${window.location.pathname}${buildSearch(route)}`;
+  const href = buildUrl(route);
 
   return (
     <a

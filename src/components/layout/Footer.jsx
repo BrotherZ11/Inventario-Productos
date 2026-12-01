@@ -1,4 +1,5 @@
 import { STORE_NAME, whatsappLink } from "../../config";
+import { LEGAL_PAGES } from "../../lib/route";
 import Link from "../ui/Link";
 import { WhatsAppIcon } from "../ui/icons";
 
@@ -50,9 +51,26 @@ export default function Footer({ categories }) {
         </div>
       </div>
       <div className="border-t border-slate-100">
-        <p className="mx-auto max-w-7xl px-4 py-5 text-xs text-slate-500 sm:px-6 lg:px-8">
-          © {year} {STORE_NAME}. Precios en euros. Las imágenes son orientativas.
-        </p>
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 text-xs text-slate-500 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
+          <p>
+            © {year} {STORE_NAME}. Precios en euros. Las imágenes son orientativas. Las
+            marcas pertenecen a sus respectivos propietarios.
+          </p>
+          <nav aria-label="Información legal">
+            <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
+              {Object.entries(LEGAL_PAGES).map(([key, label]) => (
+                <li key={key}>
+                  <Link
+                    to={{ legal: key }}
+                    className="rounded hover:text-slate-900 hover:underline"
+                  >
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
       </div>
     </footer>
   );

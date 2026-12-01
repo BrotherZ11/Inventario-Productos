@@ -51,7 +51,7 @@ export default function ProductDetail({
     scrollRef.current?.scrollTo({ top: 0 });
   }, [id]);
 
-  const shareUrl = buildProductShareUrl(id);
+  const shareUrl = buildProductShareUrl(product);
   const whatsappUrl = whatsappLink(
     `Hola, me interesa este producto: ${shortTitle}\n${shareUrl}`,
   );
@@ -110,12 +110,19 @@ export default function ProductDetail({
 
           <div className="flex flex-col gap-5 p-5 sm:p-8">
             <div>
-              {isTop && (
-                <p className="mb-2 inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-2 py-1 text-xs font-semibold text-white">
-                  <TrophyIcon className="size-3.5 text-brand-300" />
-                  Producto Top
-                </p>
-              )}
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                {product.brand && (
+                  <span className="rounded-md border border-slate-200 px-2 py-0.5 text-xs font-bold tracking-wide text-slate-800 uppercase">
+                    {product.brand.name}
+                  </span>
+                )}
+                {isTop && (
+                  <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-2 py-1 text-xs font-semibold text-white">
+                    <TrophyIcon className="size-3.5 text-brand-300" />
+                    Producto Top
+                  </span>
+                )}
+              </div>
               <h2
                 id={titleId}
                 className="text-xl leading-snug font-bold text-balance text-slate-900 sm:text-2xl"
@@ -130,6 +137,17 @@ export default function ProductDetail({
                   showSavings
                 />
               </div>
+              {product.discount !== null && (
+                <p className="mt-2 text-xs text-slate-500">
+                  Precio tachado: precio de referencia en tiendas online.{" "}
+                  <Link
+                    to={{ legal: "condiciones" }}
+                    className="underline underline-offset-2"
+                  >
+                    Más información
+                  </Link>
+                </p>
+              )}
               <p className="mt-4 flex items-center gap-1.5 text-sm font-medium text-emerald-700">
                 <CheckIcon className="size-4" />
                 {stock > 1 ? `Disponible · ${stock} unidades` : "Disponible"}

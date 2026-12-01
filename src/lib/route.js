@@ -1,63 +1,55 @@
 // Estado de navegación de la tienda reflejado en la URL, para que el botón
-// "atrás" funcione, se pueda recargar y se puedan compartir enlaces.
+// "atrás" funcione, se pueda recargar, compartir enlaces y que los buscadores
+// indexen cada página.
 //
-//   /                         portada
-//   /?view=top|new|all|favorites
-//   /?cat=Electronica          categoría
-//   /?q=auriculares&cat=…      búsqueda (la categoría actúa como filtro)
-//   &sort=…&price=…&page=…     orden, franja de precio y página
-//   &shared=<id>               ficha de producto abierta (nombre heredado)
+//   /                              portada
+//   /top  /novedades  /catalogo  /favoritos
+//   /categoria/<slug>              categoría
+//   /buscar?q=auriculares&cat=…    búsqueda (la categoría actúa como filtro)
+//   …?sort=…&price=…&page=…        orden, franja de precio y página
+//   /producto/<id>/<slug>          ficha de producto
+//   /aviso-legal  /privacidad  /cookies  /condiciones
+//
+// Los enlaces antiguos (/?shared=<id>, /?cat=…, /?view=…, /?q=…, #product-<id>)
+// se siguen entendiendo y la app los convierte a la forma nueva.
+import { slugify } from "./format.js";
 
-const PRODUCT_PARAM = "shared";
+const LEGACY_PRODUCT_PARAM = "shared";
 const LEGACY_HASH_PREFIX = "#product-";
-const VALID_VIEWS = new Set(["top", "new", "all", "favorites"]);
+
+/** Vistas fijas ⇄ ruta. */
+export const VIEW_PATHS = {
+  top: "top",
+  new: "novedades",
+  all: "catalogo",
+  favorites: "favoritos",
+};
+
+/** Páginas legales ⇄ ruta. */
+export const LEGAL_PAGES = {
+  "aviso-legal": "Aviso legal",
+  privacidad: "Política de privacidad",
+  cookies: "Política de cookies",
+  condiciones: "Condiciones de venta",
+};
+
+const PATH_TO_VIEW = Object.fromEntries(
+  Object.entries(VIEW_PATHS).map(([view, path]) => [path, view]),
+);
 
 /**
  * @typedef {object} Route
  * @property {string} q
- * @property {string|null} cat
- * @property {string|null} view
+ * @property {string|null} cat        Nombre o slug de la categoría.
+ * @property {string|null} view       "top" | "new" | "all" | "favorites"
  * @property {string} sort
  * @property {string} price
  * @property {number} page
- * @property {string|null} product
+ * @property {string|null} product    Id del producto abierto.
+ * @property {string} [productSlug]   Nombre del producto para la URL.
+ * @property {string|null} legal      Clave de LEGAL_PAGES.
+ * @property {boolean} notFound       La ruta no existe.
  */
-
-/** @returns {Route} */
-export function parseRoute(search = "", hash = "") {
-  const params = new URLSearchParams(search);
-  const view = params.get("view");
-  const page = Number.parseInt(params.get("page") ?? "", 10);
-
-  let product = params.get(PRODUCT_PARAM);
-  if (!product && hash.startsWith(LEGACY_HASH_PREFIX)) {
-    product = decodeURIComponent(hash.slice(LEGACY_HASH_PREFIX.length));
-  }
-
-  return {
-    q: (params.get("q") ?? "").trim(),
-    cat: params.get("cat") || null,
-    view: VALID_VIEWS.has(view) ? view : null,
-    sort: params.get("sort") ?? "",
-    price: params.get("price") ?? "",
-    page: Number.isFinite(page) && page > 1 ? page : 1,
-    product: product || null,
-  };
-}
-
-/** Construye el `?query` de una ruta (omitiendo los valores por defecto). */
-export function buildSearch(route) {
-  const params = new URLSearchParams();
-  if (route.q) params.set("q", route.q);
-  if (route.cat) params.set("cat", route.cat);
-  if (route.view && !route.q && !route.cat) params.set("view", route.view);
-  if (route.sort) params.set("sort", route.sort);
-  if (route.price) params.set("price", route.price);
-  if (route.page > 1) params.set("page", String(route.page));
-  if (route.product) params.set(PRODUCT_PARAM, route.product);
-  const s = params.toString();
-  return s ? `?${s}` : "";
-}
 
 /** Ruta vacía (portada) con los cambios indicados. */
 export function makeRoute(changes = {}) {
@@ -69,13 +61,129 @@ export function makeRoute(changes = {}) {
     price: "",
     page: 1,
     product: null,
+    legal: null,
+    notFound: false,
     ...changes,
   };
 }
 
+function readListParams(params) {
+  const page = Number.parseInt(params.get("page") ?? "", 10);
+  return {
+    sort: params.get("sort") ?? "",
+    price: params.get("price") ?? "",
+    page: Number.isFinite(page) && page > 1 ? page : 1,
+  };
+}
+
+const decode = (segment) => {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+};
+
+/**
+ * Interpreta una URL. `background` es la página que había debajo de una ficha
+ * abierta desde la propia tienda (se guarda en el historial).
+ * @returns {Route}
+ */
+export function parseLocation(pathname = "/", search = "", hash = "", background = null) {
+  const params = new URLSearchParams(search);
+  const segments = pathname.split("/").filter(Boolean).map(decode);
+  const list = readListParams(params);
+
+  if (segments.length === 0) {
+    // Portada, o un enlace antiguo con parámetros.
+    const legacyView = params.get("view");
+    let product = params.get(LEGACY_PRODUCT_PARAM);
+    if (!product && hash.startsWith(LEGACY_HASH_PREFIX)) {
+      product = decode(hash.slice(LEGACY_HASH_PREFIX.length));
+    }
+    return makeRoute({
+      ...list,
+      q: (params.get("q") ?? "").trim(),
+      cat: params.get("cat") || null,
+      view: VIEW_PATHS[legacyView] ? legacyView : null,
+      product: product || null,
+    });
+  }
+
+  const [first, second, third] = segments;
+
+  if (first === "producto" && second) {
+    return makeRoute({
+      ...(background ?? {}),
+      product: second,
+      productSlug: third,
+    });
+  }
+  if (first === "categoria" && second && segments.length === 2) {
+    return makeRoute({ ...list, cat: second });
+  }
+  if (first === "buscar" && segments.length === 1) {
+    return makeRoute({
+      ...list,
+      q: (params.get("q") ?? "").trim(),
+      cat: params.get("cat") || null,
+      view: params.get("q") ? null : "all",
+    });
+  }
+  if (PATH_TO_VIEW[first] && segments.length === 1) {
+    return makeRoute({ ...list, view: PATH_TO_VIEW[first] });
+  }
+  if (LEGAL_PAGES[first] && segments.length === 1) {
+    return makeRoute({ legal: first });
+  }
+  return makeRoute({ notFound: true });
+}
+
+/** Ruta del navegador (path + query) de una ruta de la tienda. */
+export function buildUrl(route) {
+  if (route.product) {
+    const slug = route.productSlug ? `/${route.productSlug}` : "";
+    return `/producto/${encodeURIComponent(route.product)}${slug}`;
+  }
+  if (route.legal) return `/${route.legal}`;
+
+  const params = new URLSearchParams();
+  let path = "/";
+  if (route.q) {
+    path = "/buscar";
+    params.set("q", route.q);
+    if (route.cat) params.set("cat", slugify(route.cat));
+  } else if (route.cat) {
+    path = `/categoria/${slugify(route.cat)}`;
+  } else if (route.view && VIEW_PATHS[route.view]) {
+    path = `/${VIEW_PATHS[route.view]}`;
+  }
+  if (path !== "/") {
+    if (route.sort) params.set("sort", route.sort);
+    if (route.price) params.set("price", route.price);
+    if (route.page > 1) params.set("page", String(route.page));
+  }
+  const query = params.toString();
+  return query ? `${path}?${query}` : path;
+}
+
+/** Ruta de la ficha de un producto. */
+export function productPath(product) {
+  return buildUrl(
+    makeRoute({
+      product: product.id,
+      productSlug: slugify(product.shortTitle ?? product.title),
+    }),
+  );
+}
+
+/** URL canónica de la web (configurable; por defecto, el dominio actual). */
+export function siteOrigin() {
+  const configured = import.meta.env?.VITE_SITE_URL;
+  return (configured || window.location.origin).replace(/\/+$/, "");
+}
+
 /** Enlace absoluto a la ficha de un producto, para compartir. */
-export function buildProductShareUrl(id) {
-  const url = new URL(window.location.pathname, window.location.origin);
-  url.searchParams.set(PRODUCT_PARAM, String(id));
-  return url.toString();
+export function buildProductShareUrl(product) {
+  return `${siteOrigin()}${productPath(product)}`;
 }

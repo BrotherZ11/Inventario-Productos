@@ -5,7 +5,7 @@ import {
   parseQuery,
   searchCatalog,
   stem,
-} from "./search";
+} from "./search.js";
 
 const product = (id, title, category = "Electrónica", appeal = 0) => ({
   id,

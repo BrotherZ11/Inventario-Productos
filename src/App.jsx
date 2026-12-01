@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { RAIL_SIZE, STORE_NAME } from "./config";
 import {
   TOP_LIST_SIZE,
-  VIEWS,
   filterByPrice,
   findCategory,
   findProduct,
@@ -13,8 +12,10 @@ import {
   sortByAppeal,
 } from "./catalog/catalog";
 import { getTopProducts } from "./catalog/ranking";
-import { normalizeText } from "./lib/format";
-import { buildSearch, makeRoute } from "./lib/route";
+import { normalizeText, slugify } from "./lib/format";
+import { buildUrl, makeRoute, productPath, siteOrigin } from "./lib/route";
+import { getPageMeta } from "./seo/meta";
+import useDocumentMeta from "./seo/useDocumentMeta";
 import useAuth from "./hooks/useAuth";
 import useFavorites from "./hooks/useFavorites";
 import useLocalStorage from "./hooks/useLocalStorage";
@@ -31,6 +32,8 @@ import ProductDetail from "./components/product/ProductDetail";
 import { AlertIcon, CloseIcon } from "./components/ui/icons";
 import CatalogPage from "./pages/CatalogPage";
 import HomePage from "./pages/HomePage";
+import LegalPage from "./pages/LegalPage";
+import NotFoundPage from "./pages/NotFoundPage";
 
 const NO_RECENT = [];
 const MAX_RECENT = 6;
@@ -39,7 +42,7 @@ export default function App() {
   const { products, status, error, reload } = useProducts();
   const { user, login, logout } = useAuth();
   const { favoriteIds: storedFavorites, toggleFavorite } = useFavorites(user);
-  const { route, navigate, openProduct, closeProduct } = useRoute();
+  const { route, navigate, openProduct, closeProduct, replaceUrl } = useRoute();
   const [recentSearches, setRecentSearches] = useLocalStorage(
     "recent_searches",
     NO_RECENT,
@@ -61,8 +64,14 @@ export default function App() {
 
   // Selecciones de la portada (se calculan una vez por carga del catálogo).
   const home = useMemo(() => {
-    const topList = getTopProducts(products, TOP_LIST_SIZE, { perCategory: 6 });
-    const top = getTopProducts(topList, RAIL_SIZE, { perCategory: 2 });
+    const topList = getTopProducts(products, TOP_LIST_SIZE, {
+      perCategory: 6,
+      perBrand: 2,
+    });
+    const top = getTopProducts(topList, RAIL_SIZE, {
+      perCategory: 2,
+      brandAcrossCategories: true,
+    });
     const inTopRail = new Set(top.map((p) => p.id));
     const withImage = (list) => list.filter((p) => p.image && p.price != null);
     const tiles = categories.map((c) => ({
@@ -100,35 +109,74 @@ export default function App() {
     [products, selectedProduct],
   );
 
+  // Enlaces antiguos sin el nombre del producto: se completa la URL.
+  useEffect(() => {
+    if (selectedProduct && window.history.state?.productEntry !== true) {
+      replaceUrl(productPath(selectedProduct));
+    }
+  }, [selectedProduct, replaceUrl]);
+
+  const openProductItem = (product) =>
+    openProduct(product.id, slugify(product.shortTitle));
+
   const productProps = {
     favoriteIds,
     topIds: home.topIds,
-    onOpen: openProduct,
+    onOpen: openProductItem,
     onToggleFavorite: (product) => toggleFavorite(product.id, product.aliases),
   };
 
-  const isHome = !route.q && !route.cat && !route.view;
+  const isHome = !route.q && !route.cat && !route.view && !route.legal && !route.notFound;
   const category = findCategory(categories, route.cat);
   const navActive = route.q ? null : (category ?? route.view);
   const tabActive = isHome
     ? "home"
     : route.view === "top" || route.view === "favorites"
       ? route.view
-      : route.q
+      : route.q || route.legal || route.notFound
         ? null
         : "categories";
 
-  // Título de la pestaña del navegador.
-  useEffect(() => {
-    const section = selectedProduct
-      ? selectedProduct.shortTitle
-      : route.q
-        ? `Resultados para «${route.q}»`
-        : (category ?? (route.view ? VIEWS[route.view].label : null));
-    document.title = section
-      ? `${section} · ${STORE_NAME}`
-      : `${STORE_NAME} · Productos rebajados`;
-  }, [selectedProduct, route.q, route.view, category]);
+  // Título, descripción, canónica y datos estructurados de la página actual.
+  useDocumentMeta(
+    getPageMeta({
+      route,
+      product: selectedProduct,
+      category,
+      origin: siteOrigin(),
+      storeName: STORE_NAME,
+      maxDiscount: home.sections.stats.maxDiscount,
+      productMissing: missingProduct,
+    }),
+  );
+
+  function renderPage() {
+    if (route.legal) return <LegalPage page={route.legal} />;
+    if (route.notFound) return <NotFoundPage />;
+    if (isHome) {
+      return (
+        <HomePage
+          status={status}
+          error={error}
+          onRetry={reload}
+          sections={home.sections}
+          productProps={productProps}
+        />
+      );
+    }
+    return (
+      <CatalogPage
+        route={route}
+        products={products}
+        categories={categories}
+        status={status}
+        error={error}
+        onRetry={reload}
+        favoriteIds={favoriteIds}
+        productProps={productProps}
+      />
+    );
+  }
 
   function handleSearch(q) {
     setRecentSearches((prev) => {
@@ -139,7 +187,7 @@ export default function App() {
     navigate(makeRoute({ q }));
   }
 
-  const navigation = { navigate, openProduct };
+  const navigation = { navigate, openProduct: openProductItem };
 
   return (
     <NavigationContext.Provider value={navigation}>
@@ -159,12 +207,12 @@ export default function App() {
           search={
             <SearchBox
               value={route.q}
-              resetKey={buildSearch({ ...route, product: null })}
+              resetKey={buildUrl({ ...route, product: null })}
               products={products}
               categories={categories}
               recentSearches={Array.isArray(recentSearches) ? recentSearches : NO_RECENT}
               onSearch={handleSearch}
-              onOpenProduct={openProduct}
+              onOpenProduct={openProductItem}
               onSelectCategory={(cat) => navigate(makeRoute({ cat }))}
               onClearRecent={() => setRecentSearches(null)}
             />
@@ -190,7 +238,10 @@ export default function App() {
               <button
                 type="button"
                 onClick={() =>
-                  navigate({ ...route, product: null }, { replace: true, scroll: false })
+                  navigate(
+                    { ...route, product: null, productSlug: undefined },
+                    { replace: true, scroll: false },
+                  )
                 }
                 aria-label="Cerrar aviso"
                 className="-m-1 inline-flex size-7 items-center justify-center rounded hover:bg-amber-100"
@@ -200,26 +251,7 @@ export default function App() {
             </div>
           )}
 
-          {isHome ? (
-            <HomePage
-              status={status}
-              error={error}
-              onRetry={reload}
-              sections={home.sections}
-              productProps={productProps}
-            />
-          ) : (
-            <CatalogPage
-              route={route}
-              products={products}
-              categories={categories}
-              status={status}
-              error={error}
-              onRetry={reload}
-              favoriteIds={favoriteIds}
-              productProps={productProps}
-            />
-          )}
+          {renderPage()}
         </main>
 
         <Footer categories={categories} />

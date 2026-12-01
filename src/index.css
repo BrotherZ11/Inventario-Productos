@@ -55,6 +55,26 @@
   }
 }
 
+/* Texto largo de las páginas legales. */
+@layer components {
+  .legal-content h2 {
+    @apply mt-8 mb-3 text-lg font-semibold text-slate-900 first:mt-0;
+  }
+  .legal-content h3 {
+    @apply mt-5 mb-2 font-semibold text-slate-900;
+  }
+  .legal-content p,
+  .legal-content ul {
+    @apply mb-3;
+  }
+  .legal-content ul {
+    @apply list-disc space-y-2 pl-5;
+  }
+  .legal-content a {
+    @apply font-medium text-brand-700 underline underline-offset-2;
+  }
+}
+
 @utility no-scrollbar {
   scrollbar-width: none;
 
