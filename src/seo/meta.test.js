@@ -46,6 +46,21 @@ describe("getPageMeta", () => {
     expect(crumbs.itemListElement[1].item).toBe("https://tienda.es/categoria/juguetes");
   });
 
+  it("producto con nombre largo: recorta el nombre pero mantiene precio y tienda", () => {
+    const long =
+      "WYBOT Robot de piscina A1 con 4 ciclos de limpieza selectable con batería";
+    const meta = getPageMeta({
+      ...base,
+      route: makeRoute({ product: "B0TEST" }),
+      product: { ...product, title: long, shortTitle: long, price: 224.5 },
+    });
+    expect(meta.title).toMatch(
+      /^WYBOT Robot de piscina.*… por 224,50 € \| Caza Ofertas$/,
+    );
+    expect(meta.title.length).toBeLessThanOrEqual(70);
+    expect(meta.jsonLd[0].offers.hasMerchantReturnPolicy.merchantReturnDays).toBe(14);
+  });
+
   it("categoría: canónica sin filtros y con página", () => {
     const route = makeRoute({ cat: "juguetes", sort: "price-asc", page: 2 });
     expect(getPageMeta({ ...base, route, category: "Juguetes" }).canonical).toBe(

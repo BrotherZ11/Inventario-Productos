@@ -4,10 +4,16 @@
 // producto aunque no ejecuten JavaScript. También incluye un resumen en HTML
 // del contenido (producto o lista de productos) que React sustituye al cargar.
 //
-// vercel.json redirige aquí todas las rutas de la tienda salvo la portada y
-// los archivos estáticos.
-import { findCategory, findProduct, sortByAppeal } from "../src/catalog/catalog.js";
-import { formatPrice } from "../src/lib/format.js";
+// vercel.json redirige aquí todas las rutas de la tienda salvo los archivos
+// estáticos; la portada llega a través de middleware.js.
+import {
+  VIEWS,
+  findCategory,
+  findProduct,
+  selectListing,
+} from "../src/catalog/catalog.js";
+import { getTopProducts } from "../src/catalog/ranking.js";
+import { formatNumber, formatPrice } from "../src/lib/format.js";
 import { buildUrl, makeRoute, parseLocation, productPath } from "../src/lib/route.js";
 import { escapeHtml, getPageMeta, renderHeadTags } from "../src/seo/meta.js";
 import { CDN_CACHE, STORE_NAME, getOrigin, loadCatalog } from "./_lib/store.js";
@@ -49,27 +55,54 @@ ${product.brand ? `<p>Marca: ${escapeHtml(product.brand.name)}</p>` : ""}
 </main>`;
   }
 
+  const categoriesNav = `<h2>Categorías</h2>
+<ul>${catalog.categories
+    .map((c) => `<li>${link(buildUrl(makeRoute({ cat: c.name })), c.name)}</li>`)
+    .join("")}</ul>`;
+  const { stats } = catalog;
+
+  // Portada: presentación, Productos Top, novedades y categorías.
+  const isHome = !route.q && !route.cat && !route.view && !route.legal && !route.notFound;
+  if (isHome) {
+    const top = getTopProducts(catalog.products, 24, {
+      perCategory: 2,
+      brandAcrossCategories: true,
+    });
+    const latest = selectListing({ products: catalog.products, view: "new" }).items;
+    return `<main class="pre">
+<h1>${escapeHtml(STORE_NAME)}: ofertas${stats.maxDiscount ? ` hasta un ${stats.maxDiscount} % más baratas` : ""} que su precio original</h1>
+<p>${formatNumber(stats.total)} productos con descuento en electrónica, hogar, juguetes, coche, belleza y más. Pide por WhatsApp.</p>
+<p>${link(buildUrl(makeRoute({ view: "top" })), "Productos Top")} · ${link(buildUrl(makeRoute({ view: "new" })), "Novedades")} · ${link(buildUrl(makeRoute({ view: "all" })), "Todo el catálogo")}</p>
+<h2>Productos Top de marcas conocidas</h2>
+<ul>${top.map(productItem).join("")}</ul>
+<h2>Novedades</h2>
+<ul>${latest.slice(0, 12).map(productItem).join("")}</ul>
+${categoriesNav}
+</main>`;
+  }
+
   let title = null;
-  let items = [];
+  let intro = "";
   if (category) {
     title = category;
-    items = sortByAppeal(catalog.products.filter((p) => p.category === category));
+    intro = `Ofertas de ${category.toLowerCase()} con descuento sobre su precio original.`;
   } else if (route.view === "top" || route.view === "all" || route.view === "new") {
-    title = { top: "Productos Top", all: "Todo el catálogo", new: "Novedades" }[
-      route.view
-    ];
-    items = sortByAppeal(catalog.products);
+    title = VIEWS[route.view].label;
+    intro = `${VIEWS[route.view].description}.`;
   }
-  if (!title) return "";
+  if (!title || route.q) return "";
 
-  const categoriesNav = catalog.categories
-    .map((c) => `<li>${link(buildUrl(makeRoute({ cat: c.name })), c.name)}</li>`)
-    .join("");
+  const { items } = selectListing({
+    products: catalog.products,
+    view: route.view ?? "all",
+    category,
+  });
   return `<main class="pre">
+<p>${link("/", STORE_NAME)}</p>
 <h1>${escapeHtml(title)}</h1>
+${intro ? `<p>${escapeHtml(intro)}</p>` : ""}
 <ul>${items.slice(0, 48).map(productItem).join("")}</ul>
-<h2>Categorías</h2>
-<ul>${categoriesNav}</ul>
+${categoriesNav}
 </main>`;
 }
 
@@ -87,9 +120,12 @@ export async function GET(request) {
     // Plan B: la portada siempre existe como archivo estático y la app
     // entiende los enlaces antiguos con parámetros.
     console.error("No se pudo leer index.html", error);
+    // La portada se pide como /index.html para no volver a pasar por aquí.
     const fallback = route.product
-      ? `/?shared=${encodeURIComponent(route.product)}`
-      : "/";
+      ? `/index.html?shared=${encodeURIComponent(route.product)}`
+      : pathname === "/"
+        ? `/index.html${url.search}`
+        : "/index.html";
     return Response.redirect(new URL(fallback, request.url), 307);
   }
 

@@ -15,12 +15,23 @@ import {
 } from "../lib/route.js";
 
 const MAX_DESCRIPTION = 158;
+const MAX_TITLE = 70;
+
+/** Derecho de desistimiento de 14 días (ver las condiciones de venta). */
+const RETURN_POLICY = {
+  "@type": "MerchantReturnPolicy",
+  applicableCountry: "ES",
+  returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+  merchantReturnDays: 14,
+  returnMethod: "https://schema.org/ReturnByMail",
+  returnFees: "https://schema.org/ReturnFeesCustomerResponsibility",
+};
 
 function truncate(text, max = MAX_DESCRIPTION) {
   const clean = String(text).replace(/\s+/g, " ").trim();
   if (clean.length <= max) return clean;
   const cut = clean.lastIndexOf(" ", max - 1);
-  return `${clean.slice(0, cut > 60 ? cut : max - 1)}…`;
+  return `${clean.slice(0, cut > max / 2 ? cut : max - 1)}…`;
 }
 
 const VIEW_META = {
@@ -109,6 +120,7 @@ function productJsonLd(product, { origin, storeName }) {
       availability: "https://schema.org/InStock",
       itemCondition: "https://schema.org/NewCondition",
       seller: { "@type": "Organization", name: storeName },
+      hasMerchantReturnPolicy: RETURN_POLICY,
     };
   }
   return data;
@@ -159,12 +171,12 @@ export function getPageMeta({
       !normalizeText(product.title).startsWith(normalizeText(product.brand.name))
         ? `${product.brand.name}. `
         : "";
+    // El nombre se recorta para que el precio y la tienda quepan siempre.
+    const suffix = `${price ? ` por ${price}` : ""} | ${storeName}`.replace(/\s+/g, " ");
+    const name = truncate(product.shortTitle, Math.max(30, MAX_TITLE - suffix.length));
     return {
       ...base,
-      title: truncate(
-        `${product.shortTitle}${price ? ` por ${price}` : ""} | ${storeName}`,
-        70,
-      ),
+      title: `${name}${suffix}`,
       description: truncate(
         `${price ? `${price}${saving}. ` : ""}${brand}${product.title}`,
       ),

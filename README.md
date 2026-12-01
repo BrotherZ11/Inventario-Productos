@@ -102,7 +102,8 @@ src/
 │   ├── product/             # Tarjeta, rejilla, ficha, precio, compartir
 │   └── ui/                  # Iconos, enlaces, carrusel, estados vacío/error
 └── pages/                   # Portada, listados, páginas legales y 404
-api/                         # Funciones de Vercel: páginas con SEO, sitemap, robots, ads.txt
+api/                         # Funciones de Vercel: páginas con SEO, sitemap, feed, robots, ads.txt
+middleware.js                # Envía la portada a api/page (es un archivo estático)
 ```
 
 ## Publicación en Vercel
@@ -115,10 +116,17 @@ configura:
   título, la descripción, la imagen, la URL canónica y los datos estructurados
   (schema.org `Product`, `Offer`, `BreadcrumbList`) de esa página. Así Google y
   las vistas previas de WhatsApp/Facebook/X muestran el producto con su foto y
-  precio. La respuesta se cachea 15 minutos en la CDN.
+  precio. La respuesta se cachea 15 minutos en la CDN. La portada llega a la
+  misma función a través de [`middleware.js`](middleware.js), porque las
+  reglas de `vercel.json` no se aplican a archivos que existen (`index.html`).
 - **`/sitemap.xml`** ([`api/sitemap.js`](api/sitemap.js)) con todas las fichas,
   categorías y secciones, generado al momento desde la hoja.
+- **`/feed.xml`** ([`api/feed.js`](api/feed.js)): catálogo de productos en el
+  formato de Google Merchant Center, válido también para Meta (Facebook,
+  Instagram y catálogo de WhatsApp Business, con `/feed.xml?canal=meta`) y
+  Pinterest. Solo incluye el precio de venta (sin precio tachado).
 - **`/robots.txt`** y **`/ads.txt`** (este último solo con AdSense configurado).
+- Las funciones se ejecutan en París (`cdg1`), cerca de los clientes.
 - Cabeceras de seguridad y caché larga para `/assets`.
 
 Las variables de entorno se configuran en Vercel → _Settings_ → _Environment
@@ -129,7 +137,11 @@ Variables_ (las mismas `VITE_*` del `.env`) y requieren un nuevo despliegue.
 1. **Google Search Console**: añade la web, verifica con
    `VITE_GOOGLE_SITE_VERIFICATION` y envía `https://<dominio>/sitemap.xml`.
 2. **Datos legales**: rellena `VITE_LEGAL_*` (aviso legal y privacidad).
-3. **Anuncios (opcional)**: solicita Google AdSense con la URL de la web. Cuando
+3. **Google Merchant Center** (fichas gratuitas en Google Shopping): añade
+   `https://<dominio>/feed.xml` como fuente de productos programada.
+4. **Meta Commerce Manager** (Instagram, Facebook, WhatsApp Business): crea un
+   catálogo con la fuente de datos `https://<dominio>/feed.xml?canal=meta`.
+5. **Anuncios (opcional)**: solicita Google AdSense con la URL de la web. Cuando
    te aprueben, configura `VITE_ADSENSE_CLIENT` y `VITE_ADSENSE_SLOT`, y activa
    en AdSense → _Privacidad y mensajes_ el mensaje de consentimiento (CMP) para
    la UE, obligatorio para mostrar anuncios en España.

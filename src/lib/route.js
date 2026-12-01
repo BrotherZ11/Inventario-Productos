@@ -92,6 +92,8 @@ const decode = (segment) => {
 export function parseLocation(pathname = "/", search = "", hash = "", background = null) {
   const params = new URLSearchParams(search);
   const segments = pathname.split("/").filter(Boolean).map(decode);
+  // /index.html es la propia portada (la usa el servidor como plan B).
+  if (segments.length === 1 && segments[0] === "index.html") segments.pop();
   const list = readListParams(params);
 
   if (segments.length === 0) {

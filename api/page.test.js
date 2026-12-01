@@ -58,6 +58,14 @@ describe("api/page", () => {
     return GET(new Request(`https://tienda.es/api/page?path=${path}`));
   };
 
+  // Lo que envía middleware.js para la portada: /api/page?…&path=
+  const GET_HOME = async (search) => {
+    const { GET } = await import("./page.js");
+    const params = new URLSearchParams(search);
+    params.set("path", "");
+    return GET(new Request(`https://tienda.es/api/page?${params}`));
+  };
+
   it("sirve la ficha con título, imagen, canónica, schema y contenido", async () => {
     const res = await get("producto/B0LEGO/lego");
     const html = await res.text();
@@ -83,11 +91,36 @@ describe("api/page", () => {
     }
   });
 
-  it("si no puede leer index.html, redirige a la portada con el enlace antiguo", async () => {
+  it("si no puede leer index.html, redirige a la portada estática", async () => {
     fetch.mockImplementation(async () => new Response("", { status: 500 }));
     const res = await get("producto/B0LEGO");
     expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toBe("https://tienda.es/?shared=B0LEGO");
+    expect(res.headers.get("location")).toBe(
+      "https://tienda.es/index.html?shared=B0LEGO",
+    );
+    // La portada no puede redirigir a "/" (volvería aquí por el middleware).
+    const home = await GET_HOME("?shared=B0LEGO");
+    expect(home.headers.get("location")).toBe(
+      "https://tienda.es/index.html?shared=B0LEGO",
+    );
+  });
+
+  it("portada: metadatos con el descuento y resumen con productos y categorías", async () => {
+    const res = await GET_HOME("");
+    const html = await res.text();
+    expect(res.status).toBe(200);
+    expect(html).toContain("<title>Caza Ofertas · Ofertas hasta -26 %");
+    expect(html).toContain('rel="canonical" href="https://tienda.es/"');
+    expect(html).toMatch(/<h1>Caza Ofertas: ofertas hasta un 26 %/);
+    expect(html).toContain(
+      'href="/producto/B0LEGO/lego-minecraft-minibiomas-de-juguete"',
+    );
+    expect(html).toContain('href="/categoria/juguetes"');
+  });
+
+  it("portada con enlace antiguo (/?shared=ID): vista previa del producto", async () => {
+    const html = await (await GET_HOME("?shared=B0LEGO")).text();
+    expect(html).toContain("<title>LEGO Minecraft Minibiomas de Juguete por 44,00 €");
   });
 
   it("si falla la hoja, sirve la página con metadatos genéricos", async () => {

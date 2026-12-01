@@ -18,3 +18,5 @@ Sitemap: ${origin}/sitemap.xml
     },
   });
 }
+
+export { GET as HEAD };

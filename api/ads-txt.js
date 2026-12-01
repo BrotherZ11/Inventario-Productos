@@ -13,3 +13,5 @@ export function GET() {
     },
   });
 }
+
+export { GET as HEAD };

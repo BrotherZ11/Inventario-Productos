@@ -85,3 +85,5 @@ ${urls}
     },
   });
 }
+
+export { GET as HEAD };
