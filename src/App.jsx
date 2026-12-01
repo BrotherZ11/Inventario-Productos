@@ -11,6 +11,7 @@ import {
   getStoreStats,
   sortByAppeal,
 } from "./catalog/catalog";
+import { getBrands } from "./catalog/productBrand";
 import { getTopProducts } from "./catalog/ranking";
 import { normalizeText, slugify } from "./lib/format";
 import { buildUrl, makeRoute, productPath, siteOrigin } from "./lib/route";
@@ -50,6 +51,11 @@ export default function App() {
   const [categoriesOpen, setCategoriesOpen] = useState(false);
 
   const categories = useMemo(() => getCategories(products), [products]);
+  const brands = useMemo(() => getBrands(products), [products]);
+  const brandNames = useMemo(
+    () => new Map(brands.map((b) => [b.slug, b.name])),
+    [brands],
+  );
 
   // Favoritos resueltos a ids de producto actuales (incluye filas agrupadas).
   const favoriteIds = useMemo(() => {
@@ -97,9 +103,10 @@ export default function App() {
           RAIL_SIZE,
         ),
         tiles,
+        brands: getFeaturedBrands(products, brands),
       },
     };
-  }, [products, categories]);
+  }, [products, categories, brands]);
 
   const selectedProduct = findProduct(products, route.product);
   const missingProduct =
@@ -169,6 +176,7 @@ export default function App() {
         route={route}
         products={products}
         categories={categories}
+        brandNames={brandNames}
         status={status}
         error={error}
         onRetry={reload}
@@ -210,10 +218,14 @@ export default function App() {
               resetKey={buildUrl({ ...route, product: null })}
               products={products}
               categories={categories}
+              brands={brands}
               recentSearches={Array.isArray(recentSearches) ? recentSearches : NO_RECENT}
               onSearch={handleSearch}
               onOpenProduct={openProductItem}
               onSelectCategory={(cat) => navigate(makeRoute({ cat }))}
+              onSelectBrand={(slug) =>
+                navigate(makeRoute({ view: "all", brands: [slug] }))
+              }
               onClearRecent={() => setRecentSearches(null)}
             />
           }
@@ -276,6 +288,11 @@ export default function App() {
         <ProductDetail
           product={selectedProduct}
           related={related}
+          brandCount={
+            selectedProduct.brandSlug
+              ? (brands.find((b) => b.slug === selectedProduct.brandSlug)?.count ?? 0)
+              : 0
+          }
           isFavorite={favoriteIds.has(selectedProduct.id)}
           isTop={home.topIds.has(selectedProduct.id)}
           productProps={productProps}
@@ -287,4 +304,26 @@ export default function App() {
       )}
     </NavigationContext.Provider>
   );
+}
+
+/**
+ * Marcas para la portada: primero las que conoce todo el mundo (LEGO, Bosch…,
+ * ver brands.js), después las reconocidas en su sector y luego las que tienen
+ * más productos (al menos 3).
+ */
+function getFeaturedBrands(products, brands, count = 20) {
+  const tier = new Map();
+  for (const p of products) {
+    // Solo si la marca conocida es la del propio producto (no «Kit de BIC
+    // con licencia del FC Barcelona»).
+    if (!p.brand || p.brandSlug !== slugify(p.brand.name)) continue;
+    const t = p.brand.mega ? 0 : p.brand.tier;
+    tier.set(p.brandSlug, Math.min(tier.get(p.brandSlug) ?? 3, t));
+  }
+  return brands
+    .map((b, i) => ({ ...b, rank: (tier.get(b.slug) ?? 3) * 10_000 + i }))
+    .filter((b) => tier.has(b.slug) || b.count >= 3)
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, count)
+    .map(({ slug, name, count: n }) => ({ slug, name, count: n }));
 }

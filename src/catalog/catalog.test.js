@@ -132,7 +132,43 @@ describe("selectListing", () => {
 
   it("devuelve las categorías de los resultados para acotar la búsqueda", () => {
     const { facets } = selectListing({ products, query: "camara" });
-    expect(facets).toEqual([{ name: "Electrónica", count: 1 }]);
+    expect(facets.categories).toEqual([{ name: "Electrónica", count: 1 }]);
+  });
+
+  describe("filtro por marca", () => {
+    const branded = [
+      product("u1", { brandSlug: "ugreen", brandName: "UGREEN", price: 15 }),
+      product("u2", { brandSlug: "ugreen", brandName: "UGREEN", price: 60 }),
+      product("x1", { brandSlug: "xega", brandName: "Xega", price: 25 }),
+      product("n1", { brandSlug: null, brandName: null, price: 10 }),
+    ];
+
+    it("filtra por una o varias marcas", () => {
+      expect(ids(selectListing({ products: branded, brands: ["ugreen"] }).items)).toEqual(
+        ["u1", "u2"],
+      );
+      expect(
+        ids(selectListing({ products: branded, brands: ["ugreen", "xega"] }).items),
+      ).toEqual(["u1", "u2", "x1"]);
+    });
+
+    it("cuenta las marcas sin aplicar el propio filtro de marca", () => {
+      const { facets } = selectListing({ products: branded, brands: ["xega"] });
+      expect(facets.brands).toEqual([
+        { slug: "ugreen", name: "UGREEN", count: 2 },
+        { slug: "xega", name: "Xega", count: 1 },
+      ]);
+    });
+
+    it("los recuentos de marca respetan el precio y los de precio la marca", () => {
+      const { facets } = selectListing({
+        products: branded,
+        price: "0-20",
+        brands: ["ugreen"],
+      });
+      expect(facets.brands).toEqual([{ slug: "ugreen", name: "UGREEN", count: 1 }]);
+      expect(facets.prices).toMatchObject({ "0-20": 1, "50-100": 1, "20-50": 0 });
+    });
   });
 
   it("combina búsqueda, precio y orden", () => {

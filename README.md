@@ -12,8 +12,15 @@ Todo el catálogo se vende por debajo de su precio original.
 - **Buscador** con sugerencias en vivo, búsquedas recientes y navegación por
   teclado. Tolera tildes, plurales, palabras en cualquier orden, sinónimos
   («cascos» → auriculares) y erratas («auriculres» → auriculares).
-- **Listados** con filtro por precio, por categoría dentro de una búsqueda,
-  orden y paginación.
+- **Listados** con filtros combinables por **marca** (varias a la vez, con
+  buscador), precio y categoría (dentro de una búsqueda), orden y paginación.
+  Cada opción muestra cuántos productos quedarían. En escritorio los filtros
+  van en una columna lateral; en el móvil, en un panel que se abre con
+  «Filtros».
+- **Marcas**: se detecta la marca de cada producto a partir del título (ver
+  [`productBrand.js`](src/catalog/productBrand.js)). Se puede buscar una marca
+  en el buscador, entrar desde «Compra por marca» en la portada o desde la
+  ficha de un producto («Ver los 12 productos de JUNSUN»).
 - **Ficha de producto** con ahorro, descripción completa, productos
   relacionados, compartir y pedido por WhatsApp.
 - Favoritos (por usuario con Google Sign-In), navegación inferior en móvil y
@@ -60,6 +67,7 @@ La hoja debe estar compartida como **"Cualquier persona con el enlace puede ver"
 | `Disponible`           | Solo se muestran las filas con `Sí` (o casilla marcada) |
 | `Order Date`           | Fecha de alta; ordena la sección "Novedades"            |
 | `Top` (opcional)       | Con `Sí`, el producto aparece siempre en Productos Top  |
+| `Marca` (opcional)     | Corrige la marca detectada automáticamente              |
 
 La correspondencia se define en [`src/catalog/productMapper.js`](src/catalog/productMapper.js).
 
@@ -92,6 +100,7 @@ src/
 │   ├── productMapper.js     #   fila de la hoja → producto (limpieza de datos)
 │   ├── search.js            #   motor de búsqueda
 │   ├── brands.js            #   marcas conocidas y productos muy demandados
+│   ├── productBrand.js      #   marca de cada producto (filtro por marca)
 │   ├── ranking.js           #   atractivo comercial y Productos Top
 │   └── catalog.js           #   vistas, filtros, orden, paginación
 ├── hooks/                   # Productos, sesión, favoritos, navegación
@@ -148,6 +157,11 @@ Variables_ (las mismas `VITE_*` del `.env`) y requieren un nuevo despliegue.
 
 ## Notas
 
+- La marca de cada producto sale de: la columna `Marca` si existe; una marca
+  conocida de `brands.js`; o la primera palabra del título si parece una
+  marca (no es una palabra común en español, una medida ni una sigla como
+  «LED», y casi no aparece en medio de otros títulos). Los productos sin marca
+  clara (≈20 %, artículos genéricos) no aparecen en el filtro.
 - Al cargar la hoja se normalizan los datos: las categorías que solo difieren
   en tildes o mayúsculas se unifican (y se muestran con tildes), las filas
   idénticas se agrupan como unidades del mismo producto, los ASIN repetidos de
@@ -156,7 +170,8 @@ Variables_ (las mismas `VITE_*` del `.env`) y requieren un nuevo despliegue.
   "Consultar precio".
 - URLs: `/`, `/top`, `/novedades`, `/catalogo`, `/favoritos`,
   `/categoria/<slug>`, `/buscar?q=…`, `/producto/<id>/<nombre>` y las páginas
-  legales; los listados admiten `sort`, `price` y `page`. Los enlaces antiguos
+  legales; los listados admiten `sort`, `price`, `marca` (`?marca=ugreen,xega`)
+  y `page`. Los enlaces antiguos
   (`/?shared=<id>`, `/?cat=…`) siguen funcionando y se convierten a los nuevos.
 - El login con Google solo funciona en los orígenes autorizados del Client ID
   (Google Cloud Console → Credenciales → _Orígenes autorizados de JavaScript_).

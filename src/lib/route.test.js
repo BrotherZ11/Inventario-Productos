@@ -20,6 +20,20 @@ describe("parseLocation", () => {
     ).toEqual(makeRoute({ q: "auriculares", cat: "electronica", sort: "price-asc" }));
   });
 
+  it("lee y escribe el filtro de marcas", () => {
+    expect(parseLocation("/catalogo", "?marca=ugreen,Xega,ugreen").brands).toEqual([
+      "ugreen",
+      "xega",
+    ]);
+    expect(parseLocation("/catalogo").brands).toEqual([]);
+    expect(buildUrl(makeRoute({ view: "all", brands: ["ugreen", "xega"] }))).toBe(
+      "/catalogo?marca=ugreen,xega",
+    );
+    expect(
+      buildUrl(makeRoute({ cat: "Coche", brands: ["ottocast"], price: "20-50" })),
+    ).toBe("/categoria/coche?price=20-50&marca=ottocast");
+  });
+
   it("lee una ficha de producto y la página que había debajo", () => {
     expect(parseLocation("/producto/B0ABC/reloj-ninos")).toMatchObject({
       product: "B0ABC",

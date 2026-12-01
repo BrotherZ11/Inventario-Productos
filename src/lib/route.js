@@ -6,7 +6,7 @@
 //   /top  /novedades  /catalogo  /favoritos
 //   /categoria/<slug>              categoría
 //   /buscar?q=auriculares&cat=…    búsqueda (la categoría actúa como filtro)
-//   …?sort=…&price=…&page=…        orden, franja de precio y página
+//   …?sort=…&price=…&marca=…&page=… orden, precio, marcas y página
 //   /producto/<id>/<slug>          ficha de producto
 //   /aviso-legal  /privacidad  /cookies  /condiciones
 //
@@ -44,6 +44,7 @@ const PATH_TO_VIEW = Object.fromEntries(
  * @property {string|null} view       "top" | "new" | "all" | "favorites"
  * @property {string} sort
  * @property {string} price
+ * @property {string[]} brands       Slugs de las marcas elegidas (?marca=a,b).
  * @property {number} page
  * @property {string|null} product    Id del producto abierto.
  * @property {string} [productSlug]   Nombre del producto para la URL.
@@ -59,6 +60,7 @@ export function makeRoute(changes = {}) {
     view: null,
     sort: "",
     price: "",
+    brands: [],
     page: 1,
     product: null,
     legal: null,
@@ -72,8 +74,18 @@ function readListParams(params) {
   return {
     sort: params.get("sort") ?? "",
     price: params.get("price") ?? "",
+    brands: parseBrands(params.get("marca")),
     page: Number.isFinite(page) && page > 1 ? page : 1,
   };
+}
+
+/** «ugreen,xega» → ["ugreen", "xega"] (sin repetidos ni vacíos). */
+function parseBrands(value) {
+  const list = String(value ?? "")
+    .split(",")
+    .map((b) => slugify(b))
+    .filter(Boolean);
+  return [...new Set(list)];
 }
 
 const decode = (segment) => {
@@ -163,9 +175,11 @@ export function buildUrl(route) {
   if (path !== "/") {
     if (route.sort) params.set("sort", route.sort);
     if (route.price) params.set("price", route.price);
+    if (route.brands?.length) params.set("marca", route.brands.join(","));
     if (route.page > 1) params.set("page", String(route.page));
   }
-  const query = params.toString();
+  // Las comas se dejan sin codificar para que ?marca=a,b sea legible.
+  const query = params.toString().replace(/%2C/gi, ",");
   return query ? `${path}?${query}` : path;
 }
 

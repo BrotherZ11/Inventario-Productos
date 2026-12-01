@@ -21,7 +21,7 @@ export default function ProductRail({
   const headingId = `${id}-title`;
 
   return (
-    <section aria-labelledby={headingId} className="mt-12 sm:mt-16">
+    <section aria-labelledby={headingId} className="mt-10 sm:mt-16">
       <div className="mb-4 flex items-end justify-between gap-4 sm:mb-5">
         <div className="min-w-0">
           <h2

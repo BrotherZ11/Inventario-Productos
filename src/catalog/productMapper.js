@@ -5,6 +5,7 @@ import {
   parsePrice,
 } from "../lib/format.js";
 import { detectBrand } from "./brands.js";
+import { assignBrands } from "./productBrand.js";
 import { withAppeal } from "./ranking.js";
 import { buildSearchTokens } from "./search.js";
 
@@ -19,6 +20,8 @@ export const SHEET_COLUMNS = {
   available: "Disponible",
   date: "Order Date",
   featured: "Top",
+  // Opcional: corrige la marca detectada automáticamente.
+  brand: "Marca",
 };
 
 export const UNCATEGORIZED = "Otros";
@@ -109,6 +112,8 @@ export function makeShortTitle(title) {
  * @property {string[]} aliases   Ids de las filas agrupadas en esta.
  * @property {{title: string[], category: string[]}} tokens  Índice de búsqueda.
  * @property {{name: string, tier: 1|2}|null} brand  Marca conocida (ver brands.js).
+ * @property {string|null} brandName  Marca del producto para mostrar y filtrar.
+ * @property {string|null} brandSlug  Marca en formato URL («ugreen»).
  * @property {number} [appeal]    Atractivo comercial (ver ranking.js).
  */
 
@@ -139,6 +144,7 @@ export function rowToProduct(row, index = 0) {
     date: parseDate(get("date")),
     featured: isAvailable(get("featured")),
     brand: detectBrand(title),
+    manualBrand: text("brand"),
     stock: 1,
     aliases: [],
     tokens: buildSearchTokens(title, category),
@@ -218,5 +224,7 @@ export function rowsToProducts(rows) {
     .filter(({ row }) => isAvailable(row[SHEET_COLUMNS.available]))
     .map(({ row, index }) => rowToProduct(row, index));
 
-  return withAppeal(mergeDuplicates(ensureUniqueIds(unifyCategories(products))));
+  return assignBrands(
+    withAppeal(mergeDuplicates(ensureUniqueIds(unifyCategories(products)))),
+  );
 }

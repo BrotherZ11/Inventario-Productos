@@ -110,7 +110,8 @@ function productJsonLd(product, { origin, storeName }) {
     url,
   };
   if (product.image) data.image = [product.image];
-  if (product.brand) data.brand = { "@type": "Brand", name: product.brand.name };
+  const brand = product.brandName ?? product.brand?.name;
+  if (brand) data.brand = { "@type": "Brand", name: brand };
   if (product.price != null) {
     data.offers = {
       "@type": "Offer",
@@ -166,10 +167,10 @@ export function getPageMeta({
     const saving =
       product.discount != null ? ` en lugar de ${original} (-${product.discount} %)` : "";
     // La marca solo se añade si el título no empieza ya por ella.
+    const brandName = product.brandName ?? product.brand?.name;
     const brand =
-      product.brand &&
-      !normalizeText(product.title).startsWith(normalizeText(product.brand.name))
-        ? `${product.brand.name}. `
+      brandName && !normalizeText(product.title).startsWith(normalizeText(brandName))
+        ? `${brandName}. `
         : "";
     // El nombre se recorta para que el precio y la tienda quepan siempre.
     const suffix = `${price ? ` por ${price}` : ""} | ${storeName}`.replace(/\s+/g, " ");
@@ -226,7 +227,7 @@ export function getPageMeta({
   }
 
   // Los listados filtrados u ordenados apuntan a la versión sin filtros.
-  const filtered = Boolean(route.sort || route.price);
+  const filtered = Boolean(route.sort || route.price || route.brands?.length);
   const pageSuffix = route.page > 1 ? ` (página ${route.page})` : "";
 
   if (route.q) {

@@ -3,14 +3,22 @@ import ProductCard from "./ProductCard";
 
 const GRID =
   "grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5";
+// Con la columna de filtros al lado queda menos ancho para las tarjetas.
+const GRID_WITH_SIDEBAR =
+  "grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4";
 
 /**
  * Rejilla de productos. `productProps` agrupa lo que necesitan todas las
  * tarjetas: favoritos, ids destacados y acciones.
  */
-export default function ProductGrid({ products, productProps, headingLevel }) {
+export default function ProductGrid({
+  products,
+  productProps,
+  headingLevel,
+  withSidebar = false,
+}) {
   return (
-    <ul className={GRID}>
+    <ul className={withSidebar ? GRID_WITH_SIDEBAR : GRID}>
       {products.map((product) => (
         <li key={product.id}>
           <ConnectedCard
@@ -26,10 +34,11 @@ export default function ProductGrid({ products, productProps, headingLevel }) {
 
 /** Tarjeta con el estado compartido (favorito, top) ya resuelto. */
 export function ConnectedCard({ product, productProps, headingLevel }) {
-  const { favoriteIds, topIds, onOpen, onToggleFavorite } = productProps;
+  const { favoriteIds, topIds, showCategory, onOpen, onToggleFavorite } = productProps;
   return (
     <ProductCard
       product={product}
+      showCategory={showCategory}
       isFavorite={favoriteIds.has(product.id)}
       isTop={topIds?.has(product.id)}
       headingLevel={headingLevel}

@@ -239,6 +239,26 @@ export function BoxesIcon(props) {
   );
 }
 
+export function SlidersIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" />
+      <circle cx="15" cy="6" r="2" />
+      <circle cx="9" cy="12" r="2" />
+      <circle cx="17" cy="18" r="2" />
+    </Icon>
+  );
+}
+
+export function StoreIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M3 9 4.5 4h15L21 9M3 9v1a3 3 0 0 0 6 0V9m-6 0h18m-12 0v1a3 3 0 0 0 6 0V9m0 0v1a3 3 0 0 0 6 0V9" />
+      <path d="M5 13v7h14v-7M10 20v-4h4v4" />
+    </Icon>
+  );
+}
+
 export function WhatsAppIcon({ className = "size-5" }) {
   return (
     <svg

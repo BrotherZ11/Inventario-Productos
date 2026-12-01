@@ -1,6 +1,7 @@
 // Reglas del catálogo: vistas, categorías, filtros, orden y paginación.
 // Son funciones puras para poder probarlas sin React.
 import { normalizeText, slugify } from "../lib/format.js";
+import { getBrands } from "./productBrand.js";
 import { UNCATEGORIZED } from "./productMapper.js";
 import { getTopProducts } from "./ranking.js";
 import { searchCatalog } from "./search.js";
@@ -106,12 +107,25 @@ export function filterByPrice(products, bandValue) {
   );
 }
 
+/** Filtra por marcas (cualquiera de ellas). Sin marcas no filtra. */
+export function filterByBrands(products, brands) {
+  if (!brands?.length) return products;
+  const wanted = new Set(brands);
+  return products.filter((p) => wanted.has(p.brandSlug));
+}
+
 /**
  * Lista que se muestra en una vista de catálogo.
  * - Con búsqueda se busca en toda la tienda; la categoría actúa como filtro.
- * - `facets` son las categorías (con recuento) de los resultados antes de
- *   filtrar por categoría, para poder acotar una búsqueda.
- * @returns {{ items: object[], facets: {name: string, count: number}[], correctedQuery: string | null, partial: boolean }}
+ * - Los recuentos de cada filtro (`facets`) se calculan con el resto de
+ *   filtros aplicados pero sin el propio, para que se puedan combinar y se
+ *   vea cuántos productos quedarían al elegir cada opción:
+ *   · `categories`: categorías de los resultados (solo en búsquedas).
+ *   · `brands`: marcas, de más a menos productos.
+ *   · `prices`: productos en cada franja de precio.
+ * @returns {{ items: object[], facets: { categories: {name: string, count: number}[],
+ *   brands: {slug: string, name: string, count: number}[], prices: Record<string, number> },
+ *   correctedQuery: string | null, partial: boolean }}
  */
 export function selectListing({
   products,
@@ -120,13 +134,15 @@ export function selectListing({
   query = "",
   sort = "",
   price = "",
+  brands = [],
   favoriteIds = null,
 }) {
   let base;
   let correctedQuery = null;
   let partial = false;
+  const isSearch = Boolean(normalizeText(query));
 
-  if (normalizeText(query)) {
+  if (isSearch) {
     ({ results: base, correctedQuery, partial } = searchCatalog(products, query));
   } else if (category) {
     base = sortByAppeal(products.filter((p) => p.category === category));
@@ -140,13 +156,30 @@ export function selectListing({
     base = sortByAppeal(products);
   }
 
-  const priced = filterByPrice(base, price);
-  // En una búsqueda, las categorías con más resultados primero.
-  const facets = query ? getCategories(priced).sort((a, b) => b.count - a.count) : [];
-  const filtered =
-    query && category ? priced.filter((p) => p.category === category) : priced;
+  // En una búsqueda, la categoría es un filtro más.
+  const byCategory = (list) =>
+    isSearch && category ? list.filter((p) => p.category === category) : list;
 
-  return { items: sortProducts(filtered, sort), facets, correctedQuery, partial };
+  const priced = filterByPrice(base, price);
+  const branded = filterByBrands(base, brands);
+  const items = byCategory(filterByBrands(priced, brands));
+
+  const prices = {};
+  const forPrices = byCategory(branded);
+  for (const band of PRICE_BANDS) {
+    prices[band.value] = filterByPrice(forPrices, band.value).length;
+  }
+
+  const facets = {
+    // En una búsqueda, las categorías con más resultados primero.
+    categories: isSearch
+      ? getCategories(filterByBrands(priced, brands)).sort((a, b) => b.count - a.count)
+      : [],
+    brands: getBrands(byCategory(priced)),
+    prices,
+  };
+
+  return { items: sortProducts(items, sort), facets, correctedQuery, partial };
 }
 
 /** Productos parecidos: misma categoría y palabras del título en común. */

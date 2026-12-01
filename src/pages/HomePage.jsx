@@ -1,4 +1,5 @@
 import { whatsappLink } from "../config";
+import BrandList from "../components/home/BrandList";
 import CategoryTiles from "../components/home/CategoryTiles";
 import Hero from "../components/home/Hero";
 import ProductRail from "../components/home/ProductRail";
@@ -42,34 +43,34 @@ export default function HomePage({ status, error, onRetry, sections, productProp
   }
 
   const loading = status === "loading";
-  const { stats, top, showcase, latest, budget, tiles } = sections;
+  const { stats, top, showcase, latest, budget, tiles, brands } = sections;
 
   return (
     <>
       {loading ? (
-        <div className="mt-2 h-[22rem] animate-pulse rounded-2xl bg-slate-200 sm:h-[26rem]" />
+        <div className="mt-2 h-56 animate-pulse rounded-2xl bg-slate-200 sm:h-[26rem]" />
       ) : (
         <div className="mt-2">
           <Hero stats={stats} showcase={showcase} onOpenProduct={productProps.onOpen} />
         </div>
       )}
 
-      <ul className="mt-3 grid grid-cols-3 gap-2 sm:mt-4 sm:gap-4">
+      {/* En el móvil se omiten: la franja superior ya lo dice y así los
+          productos aparecen antes. */}
+      <ul className="mt-4 hidden grid-cols-3 gap-4 sm:grid">
         {BENEFITS.map(({ icon: Icon, title, text }) => (
           <li
             key={title}
-            className="flex flex-col items-center gap-2 rounded-xl border border-slate-200 bg-white px-2 py-3 text-center sm:flex-row sm:items-start sm:gap-3 sm:p-4 sm:text-left"
+            className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700 sm:size-10">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
               <Icon className="size-5" />
             </span>
             <span>
-              <span className="block text-xs leading-tight font-semibold text-slate-900 sm:text-sm">
+              <span className="block text-sm leading-tight font-semibold text-slate-900">
                 {title}
               </span>
-              <span className="mt-0.5 hidden text-sm text-slate-600 sm:block">
-                {text}
-              </span>
+              <span className="mt-0.5 block text-sm text-slate-600">{text}</span>
             </span>
           </li>
         ))}
@@ -87,6 +88,8 @@ export default function HomePage({ status, error, onRetry, sections, productProp
       />
 
       <CategoryTiles tiles={tiles} />
+
+      <BrandList brands={brands} />
 
       <AdSlot />
 

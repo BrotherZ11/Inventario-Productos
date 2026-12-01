@@ -2,10 +2,18 @@ import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "r
 import { searchCatalog } from "../../catalog/search";
 import { formatPrice, normalizeText, pluralize } from "../../lib/format";
 import ProductImage from "../product/ProductImage";
-import { ArrowUpLeftIcon, ClockIcon, CloseIcon, GridIcon, SearchIcon } from "../ui/icons";
+import {
+  ArrowUpLeftIcon,
+  ClockIcon,
+  CloseIcon,
+  GridIcon,
+  SearchIcon,
+  StoreIcon,
+} from "../ui/icons";
 
 const MAX_PRODUCTS = 5;
 const MAX_CATEGORIES = 3;
+const MAX_BRANDS = 3;
 
 /**
  * Buscador con sugerencias (patrón combobox de ARIA):
@@ -19,10 +27,12 @@ export default function SearchBox({
   resetKey,
   products,
   categories,
+  brands = [],
   recentSearches = [],
   onSearch,
   onOpenProduct,
   onSelectCategory,
+  onSelectBrand,
   onClearRecent,
 }) {
   const [text, setText] = useState(value);
@@ -51,18 +61,29 @@ export default function SearchBox({
     const matchingCategories = categories
       .filter((c) => normalizeText(c.name).includes(query))
       .slice(0, MAX_CATEGORIES);
+    // Marcas cuyo nombre empieza por lo escrito (o por alguna de sus palabras).
+    const matchingBrands = brands
+      .filter((b) => {
+        const name = normalizeText(b.name);
+        return (
+          name.startsWith(query) || name.split(/[\s-]+/).some((w) => w.startsWith(query))
+        );
+      })
+      .slice(0, MAX_BRANDS);
     return {
       total: results.length,
       correctedQuery,
       products: results.slice(0, MAX_PRODUCTS),
       categories: matchingCategories,
+      brands: matchingBrands,
     };
-  }, [products, categories, deferredText, query]);
+  }, [products, categories, brands, deferredText, query]);
 
   // Lista plana de opciones navegables con el teclado.
   const options = [];
   if (suggestions) {
     options.push({ type: "search", text: text.trim() });
+    for (const b of suggestions.brands) options.push({ type: "brand", brand: b });
     for (const c of suggestions.categories)
       options.push({ type: "category", category: c });
     for (const p of suggestions.products) options.push({ type: "product", product: p });
@@ -98,6 +119,9 @@ export default function SearchBox({
   function choose(option) {
     if (option.type === "search" || option.type === "recent") {
       submit(option.text);
+    } else if (option.type === "brand") {
+      close({ blur: true });
+      onSelectBrand(option.brand.slug);
     } else if (option.type === "category") {
       close({ blur: true });
       onSelectCategory(option.category.name);
@@ -241,6 +265,7 @@ export default function SearchBox({
 function optionKey(option) {
   if (option.type === "product") return `p-${option.product.id}`;
   if (option.type === "category") return `c-${option.category.name}`;
+  if (option.type === "brand") return `b-${option.brand.slug}`;
   return `${option.type}-${option.text}`;
 }
 
@@ -308,6 +333,21 @@ function SuggestionOption({
         >
           <ArrowUpLeftIcon className="size-4" />
         </button>
+      </li>
+    );
+  }
+
+  if (option.type === "brand") {
+    return (
+      <li {...common} className={rowClass(active)}>
+        <StoreIcon className="size-4 shrink-0 text-brand-600" />
+        <span className="min-w-0 flex-1 truncate">
+          Marca{" "}
+          <strong className="font-semibold text-slate-900">{option.brand.name}</strong>
+        </span>
+        <span className="text-xs text-slate-500 tabular-nums">
+          {pluralize(option.brand.count, "producto")}
+        </span>
       </li>
     );
   }

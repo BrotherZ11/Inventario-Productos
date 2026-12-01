@@ -15,14 +15,14 @@ export default function Hero({ stats, showcase, onOpenProduct }) {
         aria-hidden="true"
         className="pointer-events-none absolute -top-24 -right-24 size-96 rounded-full bg-brand-500/25 blur-3xl"
       />
-      <div className="relative grid items-center gap-8 px-5 py-7 sm:px-10 sm:py-12 lg:grid-cols-[1.15fr_1fr] lg:gap-12 lg:px-14 lg:py-14">
+      <div className="relative grid items-center gap-8 px-5 py-6 sm:px-10 sm:py-12 lg:grid-cols-[1.15fr_1fr] lg:gap-12 lg:px-14 lg:py-14">
         <div>
-          <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide text-brand-200 uppercase ring-1 ring-white/15">
+          <p className="hidden items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide text-brand-200 uppercase ring-1 ring-white/15 sm:inline-flex">
             Ofertas en todo el catálogo
           </p>
           <h1
             id="hero-title"
-            className="mt-4 text-[1.75rem] leading-[1.1] font-extrabold tracking-tight text-balance sm:text-5xl"
+            className="text-[1.625rem] leading-[1.1] font-extrabold tracking-tight text-balance sm:mt-4 sm:text-5xl"
           >
             {stats.maxDiscount ? (
               <>
@@ -37,26 +37,35 @@ export default function Hero({ stats, showcase, onOpenProduct }) {
               </>
             )}
           </h1>
-          <p className="mt-3 max-w-xl text-[0.9375rem] leading-relaxed text-slate-300 sm:mt-4 sm:text-lg">
+          <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-slate-300 sm:mt-4 sm:text-lg">
             Más de {formatNumber(Math.floor(stats.total / 100) * 100)} artículos de{" "}
-            {stats.categories} categorías, todos por debajo de su precio original. Elige,
-            escríbenos por WhatsApp y te lo reservamos.
+            {stats.categories} categorías.
+            <span className="hidden sm:inline">
+              {" "}
+              Elige, escríbenos por WhatsApp y te lo reservamos.
+            </span>
           </p>
 
-          <div className="mt-6 flex flex-col gap-2.5 sm:mt-7 sm:flex-row sm:gap-3">
+          <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-7 sm:flex sm:gap-3">
             <Link
               to={{ view: "top" }}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-brand-500 px-6 text-base font-semibold text-white transition hover:bg-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-500 px-3 text-[0.9375rem] font-semibold text-white transition hover:bg-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:h-12 sm:px-6 sm:text-base"
             >
-              <TrophyIcon className="size-5" />
-              Ver Productos Top
+              <TrophyIcon className="size-5 shrink-0" />
+              <span>
+                <span className="sm:hidden">Top</span>
+                <span className="hidden sm:inline">Ver Productos Top</span>
+              </span>
             </Link>
             <Link
               to={{ view: "all" }}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-white/10 px-6 text-base font-semibold text-white ring-1 ring-white/20 transition hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-white/10 px-3 text-[0.9375rem] font-semibold text-white ring-1 ring-white/20 transition hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:h-12 sm:px-6 sm:text-base"
             >
-              Explorar el catálogo
-              <ArrowRightIcon className="size-5" />
+              <span>
+                <span className="sm:hidden">Ver todo</span>
+                <span className="hidden sm:inline">Explorar el catálogo</span>
+              </span>
+              <ArrowRightIcon className="size-5 shrink-0" />
             </Link>
           </div>
 

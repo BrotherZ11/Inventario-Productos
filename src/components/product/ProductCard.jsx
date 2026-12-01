@@ -10,13 +10,23 @@ export default function ProductCard({
   product,
   isFavorite,
   isTop = false,
+  showCategory = true,
   href,
   onOpen,
   onToggleFavorite,
   headingLevel = 3,
 }) {
-  const { shortTitle, title, category, image, price, originalPrice, discount, stock } =
-    product;
+  const {
+    shortTitle,
+    title,
+    category,
+    brandName,
+    image,
+    price,
+    originalPrice,
+    discount,
+    stock,
+  } = product;
   const Heading = `h${headingLevel}`;
 
   return (
@@ -50,11 +60,12 @@ export default function ProductCard({
       />
 
       <div className="flex flex-1 flex-col gap-2 border-t border-slate-100 p-3 sm:p-4">
+        {/* Siempre ocupa su línea para que los títulos queden alineados. */}
         <p className="truncate text-[0.6875rem] font-medium tracking-wide text-slate-500 uppercase sm:text-xs">
-          {product.brand && (
-            <span className="font-bold text-slate-800">{product.brand.name} · </span>
-          )}
-          {category}
+          {brandName && <span className="font-bold text-slate-800">{brandName}</span>}
+          {brandName && showCategory && " · "}
+          {showCategory && category}
+          {!brandName && !showCategory && "\u00a0"}
         </p>
         <Heading className="min-h-[2.5em] text-sm leading-snug font-medium text-slate-900 sm:text-[0.9375rem]">
           {/* Enlace real a la ficha (los buscadores lo siguen); el clic normal

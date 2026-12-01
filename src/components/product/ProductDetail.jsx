@@ -3,7 +3,14 @@ import { whatsappLink } from "../../config";
 import { buildProductShareUrl } from "../../lib/route";
 import Link from "../ui/Link";
 import Scroller from "../ui/Scroller";
-import { CheckIcon, CloseIcon, HeartIcon, TrophyIcon, WhatsAppIcon } from "../ui/icons";
+import {
+  CheckIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  HeartIcon,
+  TrophyIcon,
+  WhatsAppIcon,
+} from "../ui/icons";
 import Price from "./Price";
 import ProductImage from "./ProductImage";
 import { ConnectedCard } from "./ProductGrid";
@@ -17,6 +24,7 @@ import ShareMenu from "./ShareMenu";
 export default function ProductDetail({
   product,
   related,
+  brandCount = 0,
   isFavorite,
   isTop,
   productProps,
@@ -111,11 +119,20 @@ export default function ProductDetail({
           <div className="flex flex-col gap-5 p-5 sm:p-8">
             <div>
               <div className="mb-2 flex flex-wrap items-center gap-2">
-                {product.brand && (
-                  <span className="rounded-md border border-slate-200 px-2 py-0.5 text-xs font-bold tracking-wide text-slate-800 uppercase">
-                    {product.brand.name}
-                  </span>
-                )}
+                {product.brandName &&
+                  (brandCount > 1 ? (
+                    <Link
+                      to={{ view: "all", brands: [product.brandSlug] }}
+                      title={`Ver los ${brandCount} productos de ${product.brandName}`}
+                      className="rounded-md border border-slate-200 px-2 py-0.5 text-xs font-bold tracking-wide text-slate-800 uppercase transition hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-2"
+                    >
+                      {product.brandName}
+                    </Link>
+                  ) : (
+                    <span className="rounded-md border border-slate-200 px-2 py-0.5 text-xs font-bold tracking-wide text-slate-800 uppercase">
+                      {product.brandName}
+                    </span>
+                  ))}
                 {isTop && (
                   <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-2 py-1 text-xs font-semibold text-white">
                     <TrophyIcon className="size-3.5 text-brand-300" />
@@ -152,6 +169,15 @@ export default function ProductDetail({
                 <CheckIcon className="size-4" />
                 {stock > 1 ? `Disponible · ${stock} unidades` : "Disponible"}
               </p>
+              {brandCount > 1 && (
+                <Link
+                  to={{ view: "all", brands: [product.brandSlug] }}
+                  className="mt-2 inline-flex items-center gap-1 rounded text-sm font-semibold text-brand-700 hover:text-brand-800 hover:underline focus-visible:outline-2"
+                >
+                  Ver los {brandCount} productos de {product.brandName}
+                  <ChevronRightIcon className="size-4" />
+                </Link>
+              )}
             </div>
 
             <div className="flex flex-col gap-2.5 sm:flex-row md:flex-col lg:flex-row">
