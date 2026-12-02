@@ -48,6 +48,8 @@ describe("parseLocation", () => {
 
   it("lee las páginas legales y marca las rutas desconocidas", () => {
     expect(parseLocation("/privacidad").legal).toBe("privacidad");
+    expect(parseLocation("/difundir").promo).toBe(true);
+    expect(buildUrl(parseLocation("/difundir"))).toBe("/difundir");
     expect(parseLocation("/no-existe").notFound).toBe(true);
     expect(parseLocation("/categoria/a/b").notFound).toBe(true);
   });

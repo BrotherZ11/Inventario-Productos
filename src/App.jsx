@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { RAIL_SIZE, STORE_NAME } from "./config";
 import {
   findCategory,
@@ -30,6 +30,9 @@ import CatalogPage from "./pages/CatalogPage";
 import HomePage from "./pages/HomePage";
 import LegalPage from "./pages/LegalPage";
 import NotFoundPage from "./pages/NotFoundPage";
+
+// Página interna (/difundir): se descarga solo al abrirla.
+const PromoPage = lazy(() => import("./pages/PromoPage"));
 
 const NO_RECENT = [];
 const MAX_RECENT = 6;
@@ -94,14 +97,20 @@ export default function App() {
     onToggleFavorite: (product) => toggleFavorite(product.id, product.aliases),
   };
 
-  const isHome = !route.q && !route.cat && !route.view && !route.legal && !route.notFound;
+  const isHome =
+    !route.q &&
+    !route.cat &&
+    !route.view &&
+    !route.legal &&
+    !route.promo &&
+    !route.notFound;
   const category = findCategory(categories, route.cat);
   const navActive = route.q ? null : (category ?? route.view);
   const tabActive = isHome
     ? "home"
     : route.view === "top" || route.view === "favorites"
       ? route.view
-      : route.q || route.legal || route.notFound
+      : route.q || route.legal || route.promo || route.notFound
         ? null
         : "categories";
 
@@ -120,6 +129,13 @@ export default function App() {
 
   function renderPage() {
     if (route.legal) return <LegalPage page={route.legal} />;
+    if (route.promo) {
+      return (
+        <Suspense fallback={null}>
+          <PromoPage products={products} status={status} error={error} onRetry={reload} />
+        </Suspense>
+      );
+    }
     if (route.notFound) return <NotFoundPage />;
     if (isHome) {
       return (

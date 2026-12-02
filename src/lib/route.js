@@ -9,12 +9,15 @@
 //   …?sort=…&price=…&marca=…&page=… orden, precio, marcas y página
 //   /producto/<id>/<slug>          ficha de producto
 //   /aviso-legal  /privacidad  /cookies  /condiciones
+//   /difundir                      publicaciones del día para WhatsApp (no indexada)
 //
 // Los enlaces antiguos (/?shared=<id>, /?cat=…, /?view=…, /?q=…, #product-<id>)
 // se siguen entendiendo y la app los convierte a la forma nueva.
 import { slugify } from "./format.js";
 
 const LEGACY_PRODUCT_PARAM = "shared";
+/** Página interna con las publicaciones del día (ver PromoPage.jsx). */
+export const PROMO_PATH = "difundir";
 const LEGACY_HASH_PREFIX = "#product-";
 
 /** Vistas fijas ⇄ ruta. */
@@ -49,6 +52,7 @@ const PATH_TO_VIEW = Object.fromEntries(
  * @property {string|null} product    Id del producto abierto.
  * @property {string} [productSlug]   Nombre del producto para la URL.
  * @property {string|null} legal      Clave de LEGAL_PAGES.
+ * @property {boolean} promo          Página /difundir.
  * @property {boolean} notFound       La ruta no existe.
  */
 
@@ -64,6 +68,7 @@ export function makeRoute(changes = {}) {
     page: 1,
     product: null,
     legal: null,
+    promo: false,
     notFound: false,
     ...changes,
   };
@@ -150,6 +155,9 @@ export function parseLocation(pathname = "/", search = "", hash = "", background
   if (LEGAL_PAGES[first] && segments.length === 1) {
     return makeRoute({ legal: first });
   }
+  if (first === PROMO_PATH && segments.length === 1) {
+    return makeRoute({ promo: true });
+  }
   return makeRoute({ notFound: true });
 }
 
@@ -160,6 +168,7 @@ export function buildUrl(route) {
     return `/producto/${encodeURIComponent(route.product)}${slug}`;
   }
   if (route.legal) return `/${route.legal}`;
+  if (route.promo) return `/${PROMO_PATH}`;
 
   const params = new URLSearchParams();
   let path = "/";

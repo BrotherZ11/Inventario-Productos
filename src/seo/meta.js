@@ -8,6 +8,7 @@
 import { formatPrice, normalizeText, slugify } from "../lib/format.js";
 import {
   LEGAL_PAGES,
+  PROMO_PATH,
   VIEW_PATHS,
   buildUrl,
   makeRoute,
@@ -218,6 +219,16 @@ export function getPageMeta({
       title: `Página no encontrada | ${storeName}`,
       robots: "noindex, follow",
       status: 404,
+    };
+  }
+
+  if (route.promo) {
+    return {
+      ...base,
+      title: `Publicaciones del día | ${storeName}`,
+      canonical: `${origin}/${PROMO_PATH}`,
+      robots: "noindex, nofollow",
+      jsonLd: [],
     };
   }
 

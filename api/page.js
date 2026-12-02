@@ -63,7 +63,13 @@ ${product.brand ? `<p>Marca: ${escapeHtml(product.brand.name)}</p>` : ""}
   const { stats } = catalog;
 
   // Portada: presentación, Productos Top, novedades y categorías.
-  const isHome = !route.q && !route.cat && !route.view && !route.legal && !route.notFound;
+  const isHome =
+    !route.q &&
+    !route.cat &&
+    !route.view &&
+    !route.legal &&
+    !route.promo &&
+    !route.notFound;
   if (isHome) {
     const top = getTopProducts(catalog.products, 24, {
       perCategory: 2,
